@@ -144,7 +144,7 @@
   let onSlideImpact = null;
   let viewPly = null; // null = đang ở nước mới nhất (live); 0..history.length = đang xem lại
   let replayTimer = null;
-  let pieceStyle = localStorage.getItem('xiangqi_piece_style') || 'han-seal';
+  let pieceStyle = localStorage.getItem('xiangqi_piece_style') || 'calligraphy';
   if (pieceStyleSelect) pieceStyleSelect.value = pieceStyle;
   let visualTheme = localStorage.getItem('xiangqi_visual_theme') || 'classic';
   if (!['classic', 'pixel', 'paper-map', 'nulltale'].includes(visualTheme)) {
