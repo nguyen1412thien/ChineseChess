@@ -1,0 +1,6 @@
+/data/
+/current-game.json
+/current-game.md
+.DS_Store
+__pycache__/
+*.py[cod]
