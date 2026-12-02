@@ -271,12 +271,27 @@
     return matching[Math.floor(Math.random() * matching.length)];
   }
 
+  // 9 mốc độ khó thuật toán (1 = dễ nhất .. 9 = mạnh nhất; mốc 10 dùng Gemini LLM)
+  const AI_TIERS = {
+    1: { depth: 1, timeMs: 80, noise: 120, useBook: false },
+    2: { depth: 2, timeMs: 110, noise: 65, useBook: false },
+    3: { depth: 2, timeMs: 150, noise: 30, useBook: false },
+    4: { depth: 3, timeMs: 180, noise: 18, useBook: true },
+    5: { depth: 3, timeMs: 220, noise: 8, useBook: true },
+    6: { depth: 4, timeMs: 260, noise: 3, useBook: true },
+    7: { depth: 4, timeMs: 360, noise: 0, useBook: true },
+    8: { depth: 5, timeMs: 520, noise: 0, useBook: true },
+    9: { depth: 6, timeMs: 850, noise: 0, useBook: true },
+  };
+
   function chooseBestMove(board, aiSide, level, historyNotations = [], recentPositions = []) {
     const moves = getLegalMoves(board, aiSide);
     if (moves.length === 0) return null;
 
-    // Dùng sách khai cuộc cho 3-4 nước đầu nếu Elo >= 1100
-    if (level >= 2) {
+    const tierNum = Math.max(1, Math.min(9, Number(level) || 5));
+    const tier = AI_TIERS[tierNum];
+
+    if (tier.useBook) {
       const bookMove = pickOpeningBookMove(board, aiSide, historyNotations);
       if (bookMove) return bookMove;
     }
@@ -287,12 +302,8 @@
       posCounts[k] = (posCounts[k] || 0) + 1;
     }
 
-    // Hiệu chỉnh độ sâu & độ chính xác theo Elo:
-    // Level 1 (<1150): depth 2 + nhiễu nhẹ ±30
-    // Level 2 (1150-1349, 1200 mặc định): depth 3 + Quiescence + nhiễu vị trí nhỏ ±8
-    // Level 3 (>=1350): depth 4 Iterative Deepening trong 280ms + Quiescence
-    const maxDepth = level >= 3 ? 4 : level === 2 ? 3 : 2;
-    const timeLimitMs = level >= 3 ? 280 : 190;
+    const maxDepth = tier.depth;
+    const timeLimitMs = tier.timeMs;
     const deadline = Date.now() + timeLimitMs;
     const opp = aiSide === 'r' ? 'b' : 'r';
 
@@ -321,8 +332,9 @@
         if (seen >= 2) score -= 900;
         else if (seen === 1) score -= 280;
 
-        if (level === 1) score += (Math.random() - 0.5) * 30;
-        else if (level === 2) score += (Math.random() - 0.5) * 8;
+        if (tier.noise > 0) {
+          score += (Math.random() - 0.5) * tier.noise;
+        }
 
         if (score > bestScore) {
           bestScore = score;
