@@ -1628,7 +1628,7 @@ body[data-theme="paper-map"] {
   --accent-hover: #d15b47;
   background:
     linear-gradient(rgba(26, 19, 13, 0.56), rgba(26, 19, 13, 0.72)),
-    url("../assets/map-bg.jpg") center / cover no-repeat fixed;
+    url("../assets/map-bg.jpg") center / cover no-repeat fixed var(--bg);
   image-rendering: pixelated;
 }
 
@@ -1650,7 +1650,7 @@ body[data-theme="paper-map"] input {
 body[data-theme="paper-map"] .board-wrapper {
   background:
     linear-gradient(rgba(245, 232, 204, 0.14), rgba(212, 189, 148, 0.2)),
-    url("../assets/map-board.jpg") center / cover no-repeat;
+    url("../assets/map-board.jpg") center / cover no-repeat var(--board-bg);
   border: 3px solid #593b22;
   border-radius: 3px !important;
   box-shadow:
@@ -1689,7 +1689,7 @@ body[data-theme="paper-map"] .board-coords-bottom {
 
 body[data-theme="paper-map"] .piece {
   border-radius: 50%;
-  background: url("../assets/map-piece-red.jpg") center / 132% no-repeat;
+  background: url("../assets/map-piece-red.jpg") center / 132% no-repeat var(--piece-bg);
   border: 2px solid #6b241c;
   box-shadow: 0 4px 0 #3f1610, 0 6px 10px rgba(0, 0, 0, 0.45);
   image-rendering: pixelated;
@@ -1702,7 +1702,7 @@ body[data-theme="paper-map"] .piece.red .piece-sub {
 }
 
 body[data-theme="paper-map"] .piece.black {
-  background: url("../assets/map-piece-blue.jpg") center / 132% no-repeat;
+  background: url("../assets/map-piece-blue.jpg") center / 132% no-repeat #c3d0cd;
   border-color: #213840;
   box-shadow: 0 4px 0 #14242a, 0 6px 10px rgba(0, 0, 0, 0.48);
 }
