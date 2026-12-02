@@ -816,6 +816,8 @@
   }
 
   function renderPieces() {
+    const slideWidth = pendingSlideMove ? piecesLayer.clientWidth : 0;
+    const slideHeight = pendingSlideMove ? piecesLayer.clientHeight : 0;
     piecesLayer.innerHTML = '';
     const { displayBoard, lastMove } = getDisplayState();
     const redCheck = isInCheck(displayBoard, 'r');
@@ -885,6 +887,7 @@
         };
         if (isSlideTarget && el.animate) {
           const fromPos = posPercent(pendingSlideMove.fromR, pendingSlideMove.fromC);
+          const slideOffset = `${(fromPos.x - pos.x) * slideWidth / 100}px ${(fromPos.y - pos.y) * slideHeight / 100}px`;
           const impactCb = onSlideImpact;
           onSlideImpact = null;
           el.style.zIndex = '15';
@@ -892,8 +895,8 @@
             el.classList.add('sliding');
             const anim = el.animate(
               [
-                { left: `${fromPos.x}%`, top: `${fromPos.y}%`, offset: 0 },
-                { left: `${pos.x}%`, top: `${pos.y}%`, offset: 1 },
+                { translate: slideOffset, offset: 0 },
+                { translate: '0px 0px', offset: 1 },
               ],
               {
                 duration: 420,
@@ -910,34 +913,26 @@
             const anim = el.animate(
               [
                 {
-                  left: `${fromPos.x}%`,
-                  top: `${fromPos.y}%`,
+                  translate: slideOffset,
                   transform: 'translate(-50%, -50%) scale(1)',
-                  boxShadow: '0 3px 6px rgba(0, 0, 0, 0.35)',
                   easing: 'ease-out',
                   offset: 0,
                 },
                 {
-                  left: `${fromPos.x}%`,
-                  top: `${fromPos.y}%`,
+                  translate: slideOffset,
                   transform: 'translate(-50%, -68%) scale(1.24)',
-                  boxShadow: '0 22px 34px rgba(0, 0, 0, 0.6)',
                   easing: 'cubic-bezier(0.3, 0.1, 0.3, 1)',
                   offset: 0.22,
                 },
                 {
-                  left: `${pos.x}%`,
-                  top: `${pos.y}%`,
+                  translate: '0px 0px',
                   transform: 'translate(-50%, -66%) scale(1.22)',
-                  boxShadow: '0 20px 30px rgba(0, 0, 0, 0.55)',
                   easing: 'ease-in',
                   offset: 0.82,
                 },
                 {
-                  left: `${pos.x}%`,
-                  top: `${pos.y}%`,
+                  translate: '0px 0px',
                   transform: 'translate(-50%, -50%) scale(0.97)',
-                  boxShadow: '0 2px 4px rgba(0, 0, 0, 0.35)',
                   offset: 1,
                 },
               ],
