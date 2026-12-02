@@ -15,7 +15,7 @@
   } = window.Xiangqi;
 
   const { chooseBestMove, evaluateMoveQuality, boardKey } = window.XiangqiAI;
-  const { answerQuestion, reactToBadMove } = window.XiangqiCoach;
+  const { answerQuestion, reactToBadMove, chooseMoveWithGemini } = window.XiangqiCoach;
   const Sound = window.XiangqiSound;
   const Diorama = window.XiangqiDiorama;
 
@@ -36,6 +36,7 @@
   const eloValueEl = document.getElementById('elo-value');
   const streakBadgeEl = document.getElementById('streak-badge');
   const playerSideSelect = document.getElementById('player-side');
+  const aiLevelSelect = document.getElementById('ai-level');
   const pieceStyleSelect = document.getElementById('piece-style');
   const visualThemeSelect = document.getElementById('visual-theme');
   const phSceneWrap = document.getElementById('ph-scene-wrap');
@@ -114,10 +115,17 @@
   let winStreak = Number(localStorage.getItem('xiangqi_win_streak') || '0');
   let lastEloDelta = null;
   let lastStreakBonus = 0;
-  function getAdaptiveAILevel() {
-    return playerElo < 1150 ? 1 : playerElo < 1350 ? 2 : 3;
+  function getSelectedAILevel(fromStorage = false) {
+    const src = fromStorage
+      ? localStorage.getItem('xiangqi_ai_level') || aiLevelSelect?.value || '5'
+      : aiLevelSelect?.value || localStorage.getItem('xiangqi_ai_level') || '5';
+    const raw = Number(src);
+    return Math.max(1, Math.min(10, Math.round(raw || 5)));
   }
-  let aiLevel = getAdaptiveAILevel();
+  let aiLevel = getSelectedAILevel(true);
+  if (aiLevelSelect) {
+    aiLevelSelect.value = String(aiLevel);
+  }
   function renderEloBadge() {
     if (eloValueEl) eloValueEl.textContent = String(playerElo);
     if (!streakBadgeEl) return;
@@ -1301,7 +1309,7 @@
   }
 
   function updateEloAfterGame(playerWon) {
-    const aiElo = aiLevel === 1 ? 1100 : aiLevel === 2 ? 1250 : 1450;
+    const aiElo = 900 + aiLevel * 100;
     const expected = 1 / (1 + Math.pow(10, (aiElo - playerElo) / 400));
     const score = playerWon ? 1 : 0;
     let baseDelta = Math.round(32 * (score - expected));
@@ -1318,7 +1326,7 @@
     const totalDelta = baseDelta + lastStreakBonus;
     playerElo = Math.max(600, playerElo + totalDelta);
     lastEloDelta = totalDelta;
-    aiLevel = getAdaptiveAILevel();
+    aiLevel = getSelectedAILevel();
     localStorage.setItem('xiangqi_player_elo', String(playerElo));
     localStorage.setItem('xiangqi_win_streak', String(winStreak));
     renderEloBadge();
@@ -1488,11 +1496,23 @@
         typeof boardKey === 'function'
           ? history.slice(-12).map((h) => boardKey(h.boardBefore, h.side))
           : [];
-      const move = await runAiTask(
-        'chooseBestMove',
-        [position, aiSide, aiLevel, history.map((h) => h.notation), recentPositions],
-        chooseBestMove
-      );
+      let move = null;
+      if (aiLevel === 10 && typeof chooseMoveWithGemini === 'function') {
+        const llmRes = await chooseMoveWithGemini({
+          board: position,
+          aiSide,
+          history,
+          apiKey: geminiApiKey,
+        });
+        move = llmRes?.move || null;
+      }
+      if (!move) {
+        move = await runAiTask(
+          'chooseBestMove',
+          [position, aiSide, Math.min(9, aiLevel), history.map((h) => h.notation), recentPositions],
+          chooseBestMove
+        );
+      }
       if (gameMode !== 'ai' || board !== position || gameOver || !aiThinking) return;
       aiThinking = false;
       if (move) {
@@ -1520,7 +1540,7 @@
     aiThinking = false;
     playerSide = resolvePlayerSide(playerSideSelect.value);
     lastEloDelta = null;
-    aiLevel = getAdaptiveAILevel();
+    aiLevel = getSelectedAILevel();
     if (Diorama && visualTheme === 'diorama') Diorama.update(dioramaBiome, playerSide === 'b');
     drawBoardSVG();
     render();
@@ -1591,6 +1611,18 @@
       const nowMuted = Sound.toggleChatMute();
       updateChatSoundBtn();
       if (!nowMuted) Sound.playChatPing();
+    });
+  }
+  if (aiLevelSelect) {
+    aiLevelSelect.addEventListener('change', () => {
+      aiLevel = getSelectedAILevel();
+      localStorage.setItem('xiangqi_ai_level', String(aiLevel));
+      if (aiLevel === 10 && !geminiApiKey) {
+        appendChatMsg(
+          'bot',
+          'Bạn đã chọn **Mốc 10 — AI Thực (Gemini)**. Hãy bấm nút bánh răng ở góc khung Chat để dán Gemini API Key (dùng chung cho cả Chat và AI đánh cờ); khi chưa có Key, máy sẽ tạm dùng thuật toán Mốc 9.'
+        );
+      }
     });
   }
   playerSideSelect.addEventListener('change', startNewGame);
@@ -1802,7 +1834,7 @@
     aiThinking = false;
 
     playerSide = data.playerSide === 'b' ? 'b' : 'r';
-    aiLevel = getAdaptiveAILevel();
+    aiLevel = getSelectedAILevel();
     if (playerSideSelect.value !== 'random') {
       playerSideSelect.value = playerSide;
     }
