@@ -3,6 +3,7 @@
   let ctx = null;
   let masterOut = null;
   let muted = localStorage.getItem('xiangqi_muted') === 'true';
+  let chatMuted = localStorage.getItem('xiangqi_chat_muted') === 'true';
   let profile = 'wood'; // 'wood' | 'stone'
 
   function setProfile(nextProfile) {
@@ -137,6 +138,10 @@
     osc.stop(now + 0.08);
   }
 
+  function playForestStoneTap() {
+    playStoneImpact({ bodyFreq: 205, snapFreq: 2470, duration: 0.052, volume: 0.37 });
+  }
+
   function playPickup() {
     if (profile === 'stone') {
       playStoneImpact({ bodyFreq: 190, snapFreq: 2300, duration: 0.032, volume: 0.22 });
@@ -196,6 +201,7 @@
   }
 
   function playChatPing() {
+    if (chatMuted || muted) return;
     // Tiếng chuông nhỏ êm tai báo AI vừa nhắn tin
     playBell(783.99, 0.14, 0.24, 0);
     playBell(1046.5, 0.22, 0.28, 0.08);
@@ -222,10 +228,21 @@
     return muted;
   }
 
+  function isChatMuted() {
+    return chatMuted;
+  }
+
+  function toggleChatMute() {
+    chatMuted = !chatMuted;
+    localStorage.setItem('xiangqi_chat_muted', String(chatMuted));
+    return chatMuted;
+  }
+
   global.XiangqiSound = {
     unlock,
     setProfile,
     playPickup,
+    playForestStoneTap,
     playMove,
     playCapture,
     playCheck,
@@ -234,5 +251,7 @@
     playChatPing,
     isMuted,
     toggleMute,
+    isChatMuted,
+    toggleChatMute,
   };
 })(window);

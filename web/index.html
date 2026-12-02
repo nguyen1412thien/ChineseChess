@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Liu+Jian+Mao+Cao&family=Long+Cang&family=Ma+Shan+Zheng&family=Noto+Serif+TC:wght@700;900&family=ZCOOL+QingKe+HuangYou&family=ZCOOL+XiaoWei&family=Zhi+Mang+Xing&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=20261202w" />
+  <link rel="stylesheet" href="css/style.css?v=20261202zy" />
 </head>
 <body>
   <div class="app-container">
@@ -60,6 +60,11 @@
           </label>
         </div>
 
+        <div class="control-group panel-toggles-group" id="panel-toggles-group">
+          <button type="button" id="btn-toggle-chat" class="btn btn-secondary panel-toggle-btn active" title="Bật / Tắt khung Chat" aria-pressed="true">Chat</button>
+          <button type="button" id="btn-toggle-moves" class="btn btn-secondary panel-toggle-btn active" title="Bật / Tắt Biên bản ván đấu" aria-pressed="true">Biên bản</button>
+        </div>
+
         <div class="control-group">
           <button id="btn-sound" class="btn-icon" title="Bật/Tắt âm thanh" aria-label="Bật/Tắt âm thanh"></button>
         </div>
@@ -88,12 +93,21 @@
             <span class="drag-dots">⋮⋮</span>
             <h2 id="chat-panel-title" tabindex="-1">Chat Huấn Luyện Viên</h2>
           </div>
-          <button id="btn-toggle-key" class="btn-icon" title="Cài đặt Gemini API Key (tùy chọn)" aria-label="Cài đặt API Key">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="3"></circle>
-              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-            </svg>
-          </button>
+          <div class="chat-header-actions">
+            <button id="btn-chat-sound" class="btn-icon" title="Bật/Tắt âm thanh chat" aria-label="Bật/Tắt âm thanh chat" aria-pressed="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                <line class="chat-mute-slash" x1="3" y1="3" x2="21" y2="21"></line>
+              </svg>
+            </button>
+            <button id="btn-toggle-key" class="btn-icon" title="Cài đặt Gemini API Key (tùy chọn)" aria-label="Cài đặt API Key">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+              </svg>
+            </button>
+          </div>
         </div>
         <div id="api-key-box" class="api-key-box hidden">
           <input id="gemini-key-input" type="password" placeholder="Tùy chọn: Dán Gemini API Key để chat tự do..." />
@@ -143,6 +157,7 @@
           <div class="board-wrapper">
             <div class="board-coords-top" id="coords-top"></div>
             <div class="board-canvas-wrap">
+              <div id="forest-ambience" class="forest-ambience" aria-hidden="true"></div>
               <svg id="board-svg" viewBox="0 0 540 600" xmlns="http://www.w3.org/2000/svg"></svg>
               <div id="pieces-layer" class="pieces-layer"></div>
               <div id="hints-layer" class="hints-layer"></div>
@@ -178,6 +193,12 @@
         </div>
       </aside>
     </main>
+
+    <!-- Nút nổi mở Chat & Biên bản khi dùng Rừng Cổ Tích (Pixel) -->
+    <div id="forest-fab-bar" class="forest-fab-bar">
+      <button type="button" id="btn-forest-chat" class="forest-fab-btn" title="Mở / Đóng khung Chat">Chat</button>
+      <button type="button" id="btn-forest-moves" class="forest-fab-btn" title="Mở / Đóng Biên bản ván đấu">Biên bản</button>
+    </div>
   </div>
 
   <div id="saves-modal" class="modal-backdrop hidden">
@@ -227,6 +248,7 @@
               <option value="pixel">Đền Đá Cổ (Pixel)</option>
               <option value="paper-map">Bản Đồ Cổ (Giấy Da)</option>
               <option value="nulltale">Hầm Ngục Tối (Pixel)</option>
+              <option value="forest">Rừng Cổ Tích (Pixel)</option>
             </select>
           </label>
           <label class="pvp-field desktop-layout-control" title="Kiểu bố cục khung làm việc">
@@ -337,10 +359,11 @@
 
   <script src="js/xiangqi.js?v=20261202"></script>
   <script src="js/ai.js?v=20261202"></script>
-  <script src="js/sound.js?v=20261202"></script>
+  <script src="js/sound.js?v=20261202a"></script>
   <script src="js/diorama.js?v=20261202"></script>
   <script src="js/coach.js?v=20261202e"></script>
   <script src="js/qr.js?v=20261202"></script>
-  <script src="js/app.js?v=20261202r"></script>
+  <script src="js/forest-scene.js?v=6"></script>
+  <script src="js/app.js?v=20261202zg"></script>
 </body>
 </html>
