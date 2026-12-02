@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Liu+Jian+Mao+Cao&family=Long+Cang&family=Ma+Shan+Zheng&family=Noto+Serif+TC:wght@700;900&family=ZCOOL+QingKe+HuangYou&family=ZCOOL+XiaoWei&family=Zhi+Mang+Xing&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=20261202w" />
+  <link rel="stylesheet" href="css/style.css?v=20261202zy" />
 </head>
 <body>
   <div class="app-container">
@@ -58,6 +58,11 @@
               <option value="b">Đen (Sau)</option>
             </select>
           </label>
+        </div>
+
+        <div class="control-group panel-toggles-group" id="panel-toggles-group">
+          <button type="button" id="btn-toggle-chat" class="btn btn-secondary panel-toggle-btn active" title="Bật / Tắt khung Chat" aria-pressed="true">Chat</button>
+          <button type="button" id="btn-toggle-moves" class="btn btn-secondary panel-toggle-btn active" title="Bật / Tắt Biên bản ván đấu" aria-pressed="true">Biên bản</button>
         </div>
 
         <div class="control-group">
@@ -152,6 +157,7 @@
           <div class="board-wrapper">
             <div class="board-coords-top" id="coords-top"></div>
             <div class="board-canvas-wrap">
+              <div id="forest-ambience" class="forest-ambience" aria-hidden="true"></div>
               <svg id="board-svg" viewBox="0 0 540 600" xmlns="http://www.w3.org/2000/svg"></svg>
               <div id="pieces-layer" class="pieces-layer"></div>
               <div id="hints-layer" class="hints-layer"></div>
@@ -187,6 +193,12 @@
         </div>
       </aside>
     </main>
+
+    <!-- Nút nổi mở Chat & Biên bản khi dùng Rừng Cổ Tích (Pixel) -->
+    <div id="forest-fab-bar" class="forest-fab-bar">
+      <button type="button" id="btn-forest-chat" class="forest-fab-btn" title="Mở / Đóng khung Chat">Chat</button>
+      <button type="button" id="btn-forest-moves" class="forest-fab-btn" title="Mở / Đóng Biên bản ván đấu">Biên bản</button>
+    </div>
   </div>
 
   <div id="saves-modal" class="modal-backdrop hidden">
@@ -236,6 +248,7 @@
               <option value="pixel">Đền Đá Cổ (Pixel)</option>
               <option value="paper-map">Bản Đồ Cổ (Giấy Da)</option>
               <option value="nulltale">Hầm Ngục Tối (Pixel)</option>
+              <option value="forest">Rừng Cổ Tích (Pixel)</option>
             </select>
           </label>
           <label class="pvp-field desktop-layout-control" title="Kiểu bố cục khung làm việc">
@@ -350,6 +363,7 @@
   <script src="js/diorama.js?v=20261202"></script>
   <script src="js/coach.js?v=20261202e"></script>
   <script src="js/qr.js?v=20261202"></script>
-  <script src="js/app.js?v=20261202r"></script>
+  <script src="js/forest-scene.js?v=6"></script>
+  <script src="js/app.js?v=20261202zg"></script>
 </body>
 </html>

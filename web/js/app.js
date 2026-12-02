@@ -22,6 +22,7 @@
   const boardSvg = document.getElementById('board-svg');
   const piecesLayer = document.getElementById('pieces-layer');
   const hintsLayer = document.getElementById('hints-layer');
+  const forestAmbienceEl = document.getElementById('forest-ambience');
   const fxLayer = document.getElementById('fx-layer');
   const gameoverOverlay = document.getElementById('gameover-overlay');
   const coordsTop = document.getElementById('coords-top');
@@ -141,13 +142,15 @@
   let dragState = null;
   let suppressNextClick = false;
   let pendingSlideMove = null;
+  let pendingImpactMove = null;
   let onSlideImpact = null;
   let viewPly = null; // null = đang ở nước mới nhất (live); 0..history.length = đang xem lại
+  let overlayDismissed = false;
   let replayTimer = null;
   let pieceStyle = localStorage.getItem('xiangqi_piece_style') || 'calligraphy';
   if (pieceStyleSelect) pieceStyleSelect.value = pieceStyle;
   let visualTheme = localStorage.getItem('xiangqi_visual_theme') || 'classic';
-  if (!['classic', 'pixel', 'paper-map', 'nulltale'].includes(visualTheme)) {
+  if (!['classic', 'pixel', 'paper-map', 'nulltale', 'forest'].includes(visualTheme)) {
     visualTheme = 'classic';
     localStorage.setItem('xiangqi_visual_theme', visualTheme);
   }
@@ -155,6 +158,259 @@
   if (visualThemeSelect) visualThemeSelect.value = visualTheme;
   let phScene = localStorage.getItem('xiangqi_ph_scene') || '1';
   let dioramaBiome = localStorage.getItem('xiangqi_diorama_biome') || 'mountain-top';
+  function initForestAmbience() {
+    const scene = window.XiangqiForestScene;
+    if (visualTheme !== 'forest' || !scene || !forestAmbienceEl || forestAmbienceEl.childElementCount) return;
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const trees = new Set(['oak', 'pine', 'ruin_tree_gold', 'pa_tree_lg', 'pa_tree_md']);
+    const tappingRocks = new Set([
+      'rock_sm', 'rock_lg', 'gl_rocks', 'pa_boulder', 'pa_pebble1', 'pa_pebble2', 'ruin_block',
+    ]);
+
+    function animatePlant(hitArea, crown, isTree) {
+      hitArea.classList.add('forest-interactive');
+      function sway(event, strength, duration) {
+        if (reducedMotion.matches) return;
+        const direction = event.offsetX < hitArea.offsetWidth / 2 ? -1 : 1;
+        const active = crown.getAnimations().find((animation) => animation.id === 'forest-tree-rustle');
+        if (active && event.type === 'pointerenter') return;
+        active?.cancel();
+        const shake = crown.animate(
+          [0, 1, -0.55, 0.22, 0].map((part) => ({ transform: `skewX(${part * strength * direction}deg)` })),
+          { duration, easing: 'ease-out' }
+        );
+        shake.id = 'forest-tree-rustle';
+      }
+      hitArea.addEventListener('pointerenter', (event) => {
+        if (event.pointerType !== 'touch') sway(event, isTree ? 0.24 : 1.1, 530);
+      });
+      hitArea.addEventListener('click', (event) => sway(event, isTree ? 0.65 : 3.1, 740));
+    }
+
+    function startleAnimal(element, species, width, x, y) {
+      element.classList.add('forest-interactive');
+      element.addEventListener('click', () => {
+        if (element.getAnimations().some((animation) => animation.id === 'forest-animal-flee')) return;
+        const direction = x + 8 < width / 2 ? -1 : 1;
+        const flying = species === 'bird' || species.startsWith('butterfly');
+        const distance = species === 'frog' ? 21 : 38;
+        const nextX = Math.min(width - 18, Math.max(2, x + direction * distance));
+        const nextY = flying ? Math.max(2, y - 28) : y;
+        const dx = (nextX - x) / 16 * 100;
+        const dy = (nextY - y) / 16 * 100;
+        const lift = flying ? 16 : species === 'frog' ? 44 : 20;
+        const movement = element.animate([
+          { translate: '0 0' },
+          { translate: `${dx * 0.25}% ${dy * 0.25 - lift}%` },
+          { translate: `${dx * 0.5}% ${dy * 0.5}%` },
+          { translate: `${dx * 0.75}% ${dy * 0.75 - lift}%` },
+          { translate: `${dx}% ${dy}%` },
+        ], { duration: reducedMotion.matches ? 0 : 480, fill: 'forwards' });
+        movement.id = 'forest-animal-flee';
+        movement.onfinish = () => {
+          x = nextX;
+          y = nextY;
+          element.style.left = `${x / width * 100}%`;
+          element.style.top = `${y / 576 * 100}%`;
+          if (!flying) element.style.zIndex = String(y + 16);
+          movement.cancel();
+        };
+      });
+    }
+
+    const addProps = (list, width, height, layoutClass) => {
+      list.forEach(([name, x, y, spriteWidth, spriteHeight, footY, sway, rootX, rootY], i) => {
+        const img = document.createElement('img');
+        img.src = `assets/forest/fx/${name}.png?v=4`;
+        img.alt = '';
+        img.draggable = false;
+        const isTree = trees.has(name);
+        const isCampfire = name === 'gl_campfire';
+        const prop = sway || isCampfire ? document.createElement('div') : img;
+        prop.className = `forest-world-prop ${layoutClass}`;
+        prop.style.left = `${x / width * 100}%`;
+        prop.style.top = `${y / height * 100}%`;
+        prop.style.width = `${spriteWidth / width * 100}%`;
+        prop.style.height = `${spriteHeight / height * 100}%`;
+        prop.style.zIndex = String(footY);
+        if (isCampfire) {
+          img.className = 'forest-campfire-base';
+          const fire = document.createElement('span');
+          fire.className = 'forest-campfire-fx';
+          const flame = document.createElement('span');
+          flame.className = 'forest-flame';
+          fire.appendChild(flame);
+          [0, 1, 2, 3].forEach((index) => {
+            const ember = document.createElement('span');
+            ember.className = 'forest-ember';
+            ember.style.setProperty('--ember-drift', `${35 + index * 32}%`);
+            ember.style.animationDelay = `${-index * 0.49}s`;
+            fire.appendChild(ember);
+          });
+          prop.append(img, fire);
+        }
+        if (sway) {
+          const fixedHeight = Math.max(2, Math.round(spriteHeight * (isTree ? 0.12 : 0.22)));
+          const rootLine = (rootY - fixedHeight) / spriteHeight * 100;
+          prop.style.setProperty('--forest-root-line', `${rootLine}%`);
+          const roots = img.cloneNode();
+          roots.className = 'forest-plant-roots';
+          img.className = 'forest-plant-crown forest-sway-prop';
+          img.style.transformOrigin = `${rootX / spriteWidth * 100}% var(--forest-root-line)`;
+          prop.style.setProperty('--sway-dur', `${4.2 + (i % 5) * 0.55}s`);
+          prop.style.setProperty('--sway-delay', `${-((i * 0.73) % 4.5)}s`);
+
+          const hitArea = document.createElement('span');
+          hitArea.className = 'forest-plant-hit';
+          hitArea.style.clipPath = scene.plantHits[name];
+          prop.append(roots, img, hitArea);
+          animatePlant(hitArea, img, isTree);
+        }
+        if (tappingRocks.has(name)) {
+          img.classList.add('forest-interactive');
+          img.addEventListener('click', () => Sound.playForestStoneTap());
+        }
+        forestAmbienceEl.appendChild(prop);
+      });
+    };
+    addProps(scene.landscape, 960, 576, 'desktop-only');
+    addProps(scene.portrait, 448, 576, 'portrait-only');
+
+    // Ánh nước nằm trong lòng hồ, phía dưới lau sậy.
+    [
+      { x: 684, y: 258, width: 960, layout: 'desktop-only' },
+      { x: 350, y: 492, width: 448, layout: 'portrait-only' },
+    ].forEach((spot) => {
+      const sh = document.createElement('div');
+      sh.className = `forest-water-shimmer ${spot.layout}`;
+      sh.style.left = `${spot.x / spot.width * 100}%`;
+      sh.style.top = `${spot.y / 576 * 100}%`;
+      sh.style.width = `${48 / spot.width * 100}%`;
+      sh.style.height = `${34 / 576 * 100}%`;
+      forestAmbienceEl.appendChild(sh);
+    });
+
+    [
+      { x: 675, y: 244, size: 74, width: 960, layout: 'desktop-only' },
+      { x: 345, y: 481, size: 61, width: 448, layout: 'portrait-only' },
+    ].forEach(({ x, y, size, width, layout }) => {
+      const water = document.createElement('div');
+      water.className = `forest-pond-surface forest-interactive ${layout}`;
+      water.style.left = `${x / width * 100}%`;
+      water.style.top = `${y / 576 * 100}%`;
+      water.style.width = `${size / width * 100}%`;
+      water.style.height = `${size / 576 * 100}%`;
+      water.addEventListener('click', (event) => {
+        const ripple = document.createElement('span');
+        ripple.className = 'forest-ripple';
+        ripple.style.left = `${event.offsetX}px`;
+        ripple.style.top = `${event.offsetY}px`;
+        ripple.addEventListener('animationend', () => ripple.remove(), { once: true });
+        ripple.addEventListener('animationcancel', () => ripple.remove(), { once: true });
+        water.appendChild(ripple);
+      });
+      forestAmbienceEl.appendChild(water);
+    });
+
+    // Các vệt gió đi qua bìa rừng, phía dưới các lớp cây.
+    [[8, 26, 0], [68, 46, -3.2], [14, 78, -5.4], [73, 17, -1.7]].forEach(([x, y, delay]) => {
+      const gust = document.createElement('span');
+      gust.className = 'forest-wind';
+      gust.style.left = `${x}%`;
+      gust.style.top = `${y}%`;
+      gust.style.animationDelay = `${delay}s`;
+      forestAmbienceEl.appendChild(gust);
+    });
+
+    // Đom đóm rừng bay nhẹ
+    const fireflies = [
+      [18, 22], [28, 62], [12, 74], [74, 24], [84, 48],
+      [70, 72], [32, 16], [66, 84], [24, 44], [80, 78],
+    ];
+    fireflies.forEach(([lx, ty], i) => {
+      const ff = document.createElement('span');
+      ff.className = 'forest-firefly';
+      ff.style.left = `${lx}%`;
+      ff.style.top = `${ty}%`;
+      ff.style.setProperty('--ff-dur', `${5.8 + (i % 4) * 1.1}s`);
+      ff.style.setProperty('--ff-delay', `${-((i * 0.9) % 5).toFixed(2)}s`);
+      forestAmbienceEl.appendChild(ff);
+    });
+
+    // Sinh vật rừng: bướm bay quanh hoa, ếch bên hồ, chim trên bệ đá, thỏ trên bãi cỏ
+    const butterflies = [
+      { src: 'butterfly_gold', x: 256, y: 472, dur: '7.4s', delay: '-0.8s' },
+      { src: 'butterfly_blue', x: 176, y: 222, dur: '8.2s', delay: '-3.1s' },
+      { src: 'butterfly_gold', x: 642, y: 164, dur: '6.9s', delay: '-1.9s' },
+    ];
+    butterflies.forEach((b) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'forest-creature forest-creature-butterfly desktop-only';
+      wrap.style.left = `${(b.x / 960) * 100}%`;
+      wrap.style.top = `${(b.y / 576) * 100}%`;
+      wrap.style.width = `${(16 / 960) * 100}%`;
+      wrap.style.height = `${(16 / 576) * 100}%`;
+      wrap.style.setProperty('--fly-dur', b.dur);
+      wrap.style.setProperty('--fly-delay', b.delay);
+      const img = document.createElement('img');
+      img.src = `assets/forest/fx/${b.src}.png`;
+      img.alt = '';
+      img.draggable = false;
+      wrap.appendChild(img);
+      startleAnimal(wrap, b.src, 960, b.x, b.y);
+      forestAmbienceEl.appendChild(wrap);
+    });
+
+    const critters = [
+      { src: 'frog', x: 663, y: 246, dur: '4.6s', delay: '-0.6s', cls: 'desktop-only' },
+      { src: 'frog', x: 726, y: 311, dur: '5.3s', delay: '-2.7s', cls: 'desktop-only' },
+      { src: 'bird', x: 287, y: 60, dur: '3.9s', delay: '-1.2s', cls: 'desktop-only' },
+      { src: 'bird', x: 803, y: 154, dur: '4.5s', delay: '-2.1s', cls: 'desktop-only' },
+      { src: 'rabbit', x: 214, y: 476, dur: '4.8s', delay: '-1.5s', cls: 'desktop-only' },
+      { src: 'rabbit', x: 804, y: 358, dur: '5.5s', delay: '-3.4s', cls: 'desktop-only' },
+      { src: 'butterfly_gold', x: 38, y: 112, dur: '7.2s', delay: '-1.1s', cls: 'portrait-only', isFly: true },
+      { src: 'frog', x: 332, y: 500, dur: '4.7s', delay: '-1.8s', cls: 'portrait-only' },
+    ];
+    critters.forEach((c) => {
+      const W = c.cls === 'portrait-only' ? 448 : 960;
+      const H = 576;
+      if (c.isFly) {
+        const wrap = document.createElement('div');
+        wrap.className = `forest-creature forest-creature-butterfly ${c.cls}`;
+        wrap.style.left = `${(c.x / W) * 100}%`;
+        wrap.style.top = `${(c.y / H) * 100}%`;
+        wrap.style.width = `${(16 / W) * 100}%`;
+        wrap.style.height = `${(16 / H) * 100}%`;
+        wrap.style.setProperty('--fly-dur', c.dur);
+        wrap.style.setProperty('--fly-delay', c.delay);
+        const img = document.createElement('img');
+        img.src = `assets/forest/fx/${c.src}.png`;
+        img.alt = '';
+        img.draggable = false;
+        wrap.appendChild(img);
+        startleAnimal(wrap, c.src, W, c.x, c.y);
+        forestAmbienceEl.appendChild(wrap);
+      } else {
+        const img = document.createElement('img');
+        img.src = `assets/forest/fx/${c.src}.png`;
+        img.alt = '';
+        img.draggable = false;
+        img.className = `forest-creature forest-creature-hop ${c.cls}`;
+        img.style.left = `${(c.x / W) * 100}%`;
+        img.style.top = `${(c.y / H) * 100}%`;
+        img.style.width = `${(16 / W) * 100}%`;
+        img.style.height = `${(16 / H) * 100}%`;
+        img.style.zIndex = String(Math.round(c.y + 16));
+        img.style.setProperty('--hop-dur', c.dur);
+        img.style.setProperty('--hop-delay', c.delay);
+        startleAnimal(img, c.src, W, c.x, c.y);
+        forestAmbienceEl.appendChild(img);
+      }
+    });
+  }
+  initForestAmbience();
+
   function applyPhScene() {
     if (phSceneSelect) phSceneSelect.value = phScene;
     if (phSceneWrap) phSceneWrap.classList.toggle('hidden', visualTheme !== 'pixelhouse');
@@ -611,63 +867,92 @@
 
         const isSlideTarget =
           pendingSlideMove && pendingSlideMove.toR === r && pendingSlideMove.toC === c;
+        const isImpactTarget =
+          pendingImpactMove && pendingImpactMove.toR === r && pendingImpactMove.toC === c;
+        const wasCaptured = Boolean(isImpactTarget && pendingImpactMove.captured);
         el.style.left = `${pos.x}%`;
         el.style.top = `${pos.y}%`;
+        if (isImpactTarget) {
+          const tiltDeg = Math.max(-6, Math.min(6, pendingImpactMove.dx * 1.4));
+          el.style.setProperty('--move-tilt', `${tiltDeg}deg`);
+        }
+        const triggerLandInertia = () => {
+          if (!isImpactTarget) return;
+          const cls = wasCaptured ? 'piece-capture-inertia' : 'piece-land-inertia';
+          el.classList.add(cls);
+          setTimeout(() => el.classList.remove(cls), 380);
+        };
         if (isSlideTarget && el.animate) {
           const fromPos = posPercent(pendingSlideMove.fromR, pendingSlideMove.fromC);
           const impactCb = onSlideImpact;
           onSlideImpact = null;
           el.style.zIndex = '15';
-          const anim = el.animate(
-            [
-              {
-                left: `${fromPos.x}%`,
-                top: `${fromPos.y}%`,
-                transform: 'translate(-50%, -50%) scale(1)',
-                boxShadow: '0 3px 6px rgba(0, 0, 0, 0.35)',
-                easing: 'ease-out',
-                offset: 0,
-              },
-              {
-                left: `${fromPos.x}%`,
-                top: `${fromPos.y}%`,
-                transform: 'translate(-50%, -68%) scale(1.24)',
-                boxShadow: '0 22px 34px rgba(0, 0, 0, 0.6)',
-                easing: 'cubic-bezier(0.3, 0.1, 0.3, 1)',
-                offset: 0.22,
-              },
-              {
-                left: `${pos.x}%`,
-                top: `${pos.y}%`,
-                transform: 'translate(-50%, -66%) scale(1.22)',
-                boxShadow: '0 20px 30px rgba(0, 0, 0, 0.55)',
-                easing: 'ease-in',
-                offset: 0.82,
-              },
-              {
-                left: `${pos.x}%`,
-                top: `${pos.y}%`,
-                transform: 'translate(-50%, -50%) scale(0.97)',
-                boxShadow: '0 2px 4px rgba(0, 0, 0, 0.35)',
-                offset: 1,
-              },
-            ],
-            {
-              duration: 580,
-              easing: 'linear',
-            }
-          );
-          anim.onfinish = () => {
-            el.style.zIndex = '';
-            if (impactCb) impactCb();
-            el.animate(
+          if (visualTheme === 'forest') {
+            el.classList.add('sliding');
+            const anim = el.animate(
               [
-                { transform: 'translate(-50%, -50%) scale(0.97)' },
-                { transform: 'translate(-50%, -50%) scale(1)' },
+                { left: `${fromPos.x}%`, top: `${fromPos.y}%`, offset: 0 },
+                { left: `${pos.x}%`, top: `${pos.y}%`, offset: 1 },
               ],
-              { duration: 75, easing: 'ease-out' }
+              {
+                duration: 420,
+                easing: 'cubic-bezier(0.22, 0.85, 0.36, 1)',
+              }
             );
-          };
+            anim.onfinish = () => {
+              el.classList.remove('sliding');
+              el.style.zIndex = '';
+              if (impactCb) impactCb();
+              triggerLandInertia();
+            };
+          } else {
+            const anim = el.animate(
+              [
+                {
+                  left: `${fromPos.x}%`,
+                  top: `${fromPos.y}%`,
+                  transform: 'translate(-50%, -50%) scale(1)',
+                  boxShadow: '0 3px 6px rgba(0, 0, 0, 0.35)',
+                  easing: 'ease-out',
+                  offset: 0,
+                },
+                {
+                  left: `${fromPos.x}%`,
+                  top: `${fromPos.y}%`,
+                  transform: 'translate(-50%, -68%) scale(1.24)',
+                  boxShadow: '0 22px 34px rgba(0, 0, 0, 0.6)',
+                  easing: 'cubic-bezier(0.3, 0.1, 0.3, 1)',
+                  offset: 0.22,
+                },
+                {
+                  left: `${pos.x}%`,
+                  top: `${pos.y}%`,
+                  transform: 'translate(-50%, -66%) scale(1.22)',
+                  boxShadow: '0 20px 30px rgba(0, 0, 0, 0.55)',
+                  easing: 'ease-in',
+                  offset: 0.82,
+                },
+                {
+                  left: `${pos.x}%`,
+                  top: `${pos.y}%`,
+                  transform: 'translate(-50%, -50%) scale(0.97)',
+                  boxShadow: '0 2px 4px rgba(0, 0, 0, 0.35)',
+                  offset: 1,
+                },
+              ],
+              {
+                duration: 580,
+                easing: 'linear',
+              }
+            );
+            anim.onfinish = () => {
+              el.style.zIndex = '';
+              if (impactCb) impactCb();
+              triggerLandInertia();
+            };
+          }
+        } else if (isImpactTarget) {
+          triggerLandInertia();
         }
         const useSimp = [
           'han-simp',
@@ -679,21 +964,27 @@
           'han-huangyou',
         ].includes(pieceStyle);
 
+        const bodyTarget = visualTheme === 'forest' ? document.createElement('span') : el;
+        if (visualTheme === 'forest') {
+          bodyTarget.className = 'forest-piece-body';
+          el.appendChild(bodyTarget);
+        }
+
         if (pieceStyle === 'calligraphy') {
           const glyph = document.createElement('span');
           glyph.className = 'piece-char piece-glyph';
           glyph.style.setProperty('--piece-glyph', `url("../assets/calligraphy/${p}.png")`);
           glyph.setAttribute('role', 'img');
           glyph.setAttribute('aria-label', `${info.name} ${info.side === 'r' ? 'đỏ' : 'đen'}`);
-          el.appendChild(glyph);
+          bodyTarget.appendChild(glyph);
         } else if (pieceStyle === 'vi') {
-          el.innerHTML = `<span class="piece-char">${info.name}</span>`;
+          bodyTarget.innerHTML = `<span class="piece-char">${info.name}</span>`;
         } else if (pieceStyle === 'both') {
-          el.innerHTML = `<span class="piece-char">${info.char}</span><span class="piece-sub">${info.name}</span>`;
+          bodyTarget.innerHTML = `<span class="piece-char">${info.char}</span><span class="piece-sub">${info.name}</span>`;
         } else if (useSimp) {
-          el.innerHTML = `<span class="piece-char">${info.simp}</span>`;
+          bodyTarget.innerHTML = `<span class="piece-char">${info.simp}</span>`;
         } else {
-          el.innerHTML = `<span class="piece-char">${info.char}</span>`;
+          bodyTarget.innerHTML = `<span class="piece-char">${info.char}</span>`;
         }
         el.addEventListener('pointerdown', (e) => startPieceDrag(e, r, c, el));
         el.addEventListener('click', () => {
@@ -704,6 +995,7 @@
       }
     }
     pendingSlideMove = null;
+    pendingImpactMove = null;
   }
 
   function renderHints() {
@@ -920,7 +1212,7 @@
   }
 
   function renderGameOverOverlay() {
-    if (!gameOver) {
+    if (!gameOver || viewPly !== null || overlayDismissed) {
       gameoverOverlay.classList.add('hidden');
       gameoverOverlay.innerHTML = '';
       return;
@@ -965,15 +1257,30 @@
 
     gameoverOverlay.classList.remove('hidden');
     gameoverOverlay.innerHTML = `
-      <div class="gameover-title ${playerWon ? 'win' : 'lose'}">
-        ${titleText}
+      <div class="gameover-card">
+        <div class="gameover-title ${playerWon ? 'win' : 'lose'}">
+          ${titleText}
+        </div>
+        <div class="gameover-sub">${subText}</div>
+        <div class="gameover-actions">
+          <button class="btn btn-primary" id="btn-overlay-new">${gameMode === 'pvp' ? 'Đánh ván mới (đổi phe)' : 'Chơi ván mới'}</button>
+          <button class="btn btn-secondary" id="btn-overlay-review">Xem lại ván</button>
+        </div>
       </div>
-      <div class="gameover-sub">${subText}</div>
-      <button class="btn btn-primary" id="btn-overlay-new">${gameMode === 'pvp' ? 'Đánh ván mới (đổi phe)' : 'Chơi ván mới'}</button>
     `;
     gameoverOverlay.querySelector('#btn-overlay-new').addEventListener('click', () => {
       if (gameMode === 'pvp') requestPvpRematch();
       else startNewGame();
+    });
+    gameoverOverlay.querySelector('#btn-overlay-review').addEventListener('click', (e) => {
+      e.stopPropagation();
+      overlayDismissed = true;
+      renderGameOverOverlay();
+      if (visualTheme === 'forest' && movesPanelEl && !movesPanelEl.classList.contains('forest-open')) {
+        closeForestDrawers();
+        movesPanelEl.classList.add('forest-open');
+        if (btnForestMoves) btnForestMoves.classList.add('active');
+      }
     });
 
     if (playerWon) {
@@ -1038,6 +1345,14 @@
     legalHints = [];
     suggestedMove = null;
     pendingSlideMove = animateSlide ? move : null;
+    const flipped = playerSide === 'b';
+    pendingImpactMove = {
+      toR: move.toR,
+      toC: move.toC,
+      dx: (flipped ? -1 : 1) * (move.toC - move.fromC),
+      dy: (flipped ? -1 : 1) * (move.toR - move.fromR),
+      captured: !!captured,
+    };
 
     const nextLegal = getLegalMoves(board, turn);
     if (nextLegal.length === 0) {
@@ -1171,6 +1486,7 @@
     legalHints = [];
     history = [];
     gameOver = false;
+    overlayDismissed = false;
     resignedSide = null;
     hasAutoSavedFinishedGame = false;
     aiThinking = false;
@@ -1232,22 +1548,42 @@
     Sound.toggleMute();
     updateSoundBtn();
   });
+
+  const btnChatSound = document.getElementById('btn-chat-sound');
+  function updateChatSoundBtn() {
+    if (!btnChatSound || !Sound.isChatMuted) return;
+    const chatMuted = Sound.isChatMuted();
+    btnChatSound.title = chatMuted ? 'Âm thanh chat đang tắt (Bấm để bật)' : 'Âm thanh chat đang bật (Bấm để tắt)';
+    btnChatSound.classList.toggle('is-muted', chatMuted);
+    btnChatSound.setAttribute('aria-pressed', String(!chatMuted));
+  }
+  updateChatSoundBtn();
+  if (btnChatSound && Sound.toggleChatMute) {
+    btnChatSound.addEventListener('click', () => {
+      const nowMuted = Sound.toggleChatMute();
+      updateChatSoundBtn();
+      if (!nowMuted) Sound.playChatPing();
+    });
+  }
   playerSideSelect.addEventListener('change', startNewGame);
   pieceStyleSelect.addEventListener('change', () => {
     pieceStyle = pieceStyleSelect.value;
     localStorage.setItem('xiangqi_piece_style', pieceStyle);
     drawBoardSVG();
     renderPieces();
+    window.dispatchEvent(new Event('xiangqi:theme-changed'));
   });
   visualThemeSelect.addEventListener('change', () => {
     visualTheme = visualThemeSelect.value;
     document.body.dataset.theme = visualTheme;
+    initForestAmbience();
     localStorage.setItem('xiangqi_visual_theme', visualTheme);
     applyPhScene();
     applyDioramaState();
     Sound.setProfile(visualTheme === 'han-chu' || visualTheme === 'diorama' ? 'stone' : 'wood');
     drawBoardSVG();
     renderPieces();
+    window.dispatchEvent(new Event('xiangqi:theme-changed'));
   });
   if (phSceneSelect) {
     phSceneSelect.addEventListener('change', () => {
@@ -1359,6 +1695,18 @@
     if (r >= 0 && r < ROWS && c >= 0 && c < COLS) {
       handleSquareClick(r, c);
     }
+  });
+
+  // Click ra ngoài bàn cờ / ngoài bản đồ thì hủy chọn quân cờ
+  document.addEventListener('click', (e) => {
+    if (suppressNextClick || !selected) return;
+    const path = typeof e.composedPath === 'function' ? e.composedPath() : [];
+    if (path.includes(piecesLayer) || path.includes(hintsLayer)) return;
+    if (e.target && e.target.closest && e.target.closest('#pieces-layer, #hints-layer')) return;
+    selected = null;
+    legalHints = [];
+    render();
+    renderGameOverOverlay();
   });
 
   function formatChatText(raw) {
@@ -1548,23 +1896,6 @@
   }
 
   btnSaves.addEventListener('click', () => {
-
-  const btnChatSound = document.getElementById('btn-chat-sound');
-  function updateChatSoundBtn() {
-    if (!btnChatSound || !Sound.isChatMuted) return;
-    const chatMuted = Sound.isChatMuted();
-    btnChatSound.title = chatMuted ? 'Âm thanh chat đang tắt (Bấm để bật)' : 'Âm thanh chat đang bật (Bấm để tắt)';
-    btnChatSound.classList.toggle('is-muted', chatMuted);
-    btnChatSound.setAttribute('aria-pressed', String(!chatMuted));
-  }
-  updateChatSoundBtn();
-  if (btnChatSound && Sound.toggleChatMute) {
-    btnChatSound.addEventListener('click', () => {
-      const nowMuted = Sound.toggleChatMute();
-      updateChatSoundBtn();
-      if (!nowMuted) Sound.playChatPing();
-    });
-  }
     savesModal.classList.remove('hidden');
     renderSavesList();
   });
@@ -1697,6 +2028,7 @@
       };
     }
     render();
+    renderGameOverOverlay();
   }
 
   function stopReplayAuto() {
@@ -1712,6 +2044,7 @@
 
   function startReplayAuto() {
     if (history.length === 0) return;
+    overlayDismissed = true;
     stopReplayAuto();
     if (viewPly === null || viewPly >= history.length) {
       jumpToPly(0, false);
@@ -2144,6 +2477,7 @@
     rememberGameMode();
     openPvpModal();
     render();
+    renderGameOverOverlay();
   }
 
   function rememberGameMode() {
@@ -2221,6 +2555,54 @@
   if (btnCloseSettings && settingsModal) {
     btnCloseSettings.addEventListener('click', () => settingsModal.classList.add('hidden'));
   }
+
+  // Ngăn kéo nổi Chat & Biên bản riêng cho chế độ Rừng Cổ Tích (forest)
+  const btnForestChat = document.getElementById('btn-forest-chat');
+  const btnForestMoves = document.getElementById('btn-forest-moves');
+  const chatPanelEl = document.querySelector('.chat-panel');
+  const movesPanelEl = document.querySelector('.moves-panel');
+
+  function closeForestDrawers() {
+    if (chatPanelEl) chatPanelEl.classList.remove('forest-open');
+    if (movesPanelEl) movesPanelEl.classList.remove('forest-open');
+    if (btnForestChat) btnForestChat.classList.remove('active');
+    if (btnForestMoves) btnForestMoves.classList.remove('active');
+  }
+
+  if (btnForestChat && chatPanelEl) {
+    btnForestChat.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = !chatPanelEl.classList.contains('forest-open');
+      closeForestDrawers();
+      if (willOpen) {
+        chatPanelEl.classList.add('forest-open');
+        btnForestChat.classList.add('active');
+      }
+    });
+  }
+  if (btnForestMoves && movesPanelEl) {
+    btnForestMoves.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = !movesPanelEl.classList.contains('forest-open');
+      closeForestDrawers();
+      if (willOpen) {
+        movesPanelEl.classList.add('forest-open');
+        btnForestMoves.classList.add('active');
+      }
+    });
+  }
+  document.addEventListener('click', (e) => {
+    if (visualTheme !== 'forest') return;
+    if (
+      (chatPanelEl && chatPanelEl.contains(e.target)) ||
+      (movesPanelEl && movesPanelEl.contains(e.target)) ||
+      (btnForestChat && btnForestChat.contains(e.target)) ||
+      (btnForestMoves && btnForestMoves.contains(e.target))
+    ) {
+      return;
+    }
+    closeForestDrawers();
+  });
   if (btnPvpLobby) btnPvpLobby.addEventListener('click', openPvpModal);
   if (btnClosePvp) btnClosePvp.addEventListener('click', closePvpModal);
   if (btnCreateRoom) btnCreateRoom.addEventListener('click', createPvpRoom);
@@ -2379,6 +2761,22 @@
       return null;
     }
 
+    let showChatPanel = localStorage.getItem('xiangqi_show_chat') !== '0';
+    let showMovesPanel = localStorage.getItem('xiangqi_show_moves') !== '0';
+    const btnToggleChat = document.getElementById('btn-toggle-chat');
+    const btnToggleMoves = document.getElementById('btn-toggle-moves');
+
+    function syncPanelToggleButtons() {
+      if (btnToggleChat) {
+        btnToggleChat.classList.toggle('active', showChatPanel);
+        btnToggleChat.setAttribute('aria-pressed', String(showChatPanel));
+      }
+      if (btnToggleMoves) {
+        btnToggleMoves.classList.toggle('active', showMovesPanel);
+        btnToggleMoves.setAttribute('aria-pressed', String(showMovesPanel));
+      }
+    }
+
     function applyLayout() {
       mainLayout.replaceChildren();
       stackCol.replaceChildren();
@@ -2387,28 +2785,65 @@
       panels.forEach((panel) => {
         panel.querySelector('.panel-title-drag').draggable = !mobileLayout.matches;
       });
-      if (mobileLayout.matches) {
+      if (mobileLayout.matches || visualTheme === 'forest') {
+        chatPanel.classList.remove('panel-hidden');
+        movesPanel.classList.remove('panel-hidden');
+        boardPanel.style.flex = '';
+        chatPanel.style.flex = '';
+        movesPanel.style.flex = '';
         mainLayout.append(boardPanel, mobilePanelSwitch, chatPanel, movesPanel);
         return;
       }
 
+      chatPanel.classList.toggle('panel-hidden', !showChatPanel);
+      movesPanel.classList.toggle('panel-hidden', !showMovesPanel);
+      syncPanelToggleButtons();
+
+      const isVisible = (p) => (p === chatPanel ? showChatPanel : p === movesPanel ? showMovesPanel : true);
+
       if (mode === 'three') {
-        const panels = orderThree.map(getPanel).filter(Boolean);
-        panels.forEach((panel, idx) => {
-          panel.style.flex = `0 0 calc(${weightsThree[idx]}% - 7px)`;
-          panel.style.height = '';
-          mainLayout.appendChild(panel);
-          if (idx < 2) mainLayout.appendChild(splittersV[idx]);
-        });
+        const visiblePanels = orderThree.map(getPanel).filter((p) => p && isVisible(p));
+        if (visiblePanels.length === 1) {
+          visiblePanels[0].style.flex = '1 1 auto';
+          visiblePanels[0].style.height = '';
+          mainLayout.appendChild(visiblePanels[0]);
+        } else {
+          visiblePanels.forEach((panel, idx) => {
+            const origIdx = orderThree.indexOf(panel.dataset.panelId);
+            if (visiblePanels.length < 3 && panel === boardPanel) {
+              panel.style.flex = '1 1 auto';
+            } else {
+              panel.style.flex = `0 0 calc(${weightsThree[origIdx]}% - 7px)`;
+            }
+            panel.style.height = '';
+            mainLayout.appendChild(panel);
+            if (idx < visiblePanels.length - 1) mainLayout.appendChild(splittersV[idx]);
+          });
+        }
       } else {
         // Chế độ 50:50: 1 bên Bàn cờ, 1 bên Chat + Biên bản xếp dọc
         const firstPanel = getPanel(stackOrder[0]);
         const secondPanel = getPanel(stackOrder[1]);
-        firstPanel.style.flex = `0 0 calc(${stackWeights[0]}% - 5px)`;
-        secondPanel.style.flex = `0 0 calc(${stackWeights[1]}% - 5px)`;
-        stackCol.appendChild(firstPanel);
-        stackCol.appendChild(splitterH);
-        stackCol.appendChild(secondPanel);
+        const firstVisible = isVisible(firstPanel);
+        const secondVisible = isVisible(secondPanel);
+
+        if (!firstVisible && !secondVisible) {
+          boardPanel.style.flex = '1 1 auto';
+          mainLayout.appendChild(boardPanel);
+          return;
+        }
+
+        if (firstVisible && secondVisible) {
+          firstPanel.style.flex = `0 0 calc(${stackWeights[0]}% - 5px)`;
+          secondPanel.style.flex = `0 0 calc(${stackWeights[1]}% - 5px)`;
+          stackCol.appendChild(firstPanel);
+          stackCol.appendChild(splitterH);
+          stackCol.appendChild(secondPanel);
+        } else {
+          const onlyPanel = firstVisible ? firstPanel : secondPanel;
+          onlyPanel.style.flex = '1 1 auto';
+          stackCol.appendChild(onlyPanel);
+        }
 
         boardPanel.style.flex = `0 0 calc(${splitLR[0]}% - 5px)`;
         stackCol.style.flex = `0 0 calc(${splitLR[1]}% - 5px)`;
@@ -2423,6 +2858,21 @@
           mainLayout.appendChild(boardPanel);
         }
       }
+    }
+
+    if (btnToggleChat) {
+      btnToggleChat.addEventListener('click', () => {
+        showChatPanel = !showChatPanel;
+        localStorage.setItem('xiangqi_show_chat', showChatPanel ? '1' : '0');
+        applyLayout();
+      });
+    }
+    if (btnToggleMoves) {
+      btnToggleMoves.addEventListener('click', () => {
+        showMovesPanel = !showMovesPanel;
+        localStorage.setItem('xiangqi_show_moves', showMovesPanel ? '1' : '0');
+        applyLayout();
+      });
     }
 
     // 1. Kéo thả đổi vị trí & gộp dọc các khung (kiểu VS Code)
@@ -2653,6 +3103,7 @@
       applyLayout();
       centerMobileBoard();
     });
+    window.addEventListener('xiangqi:theme-changed', applyLayout);
     applyLayout();
     centerMobileBoard();
   }

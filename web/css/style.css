@@ -1095,6 +1095,35 @@ body.mode-pvp .board-wrapper {
   animation: overlayFade 0.3s ease-out;
 }
 
+.gameover-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.gameover-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+body[data-theme="forest"] .gameover-overlay {
+  background: transparent;
+  backdrop-filter: none;
+}
+
+body[data-theme="forest"] .gameover-card {
+  background: rgba(18, 30, 14, 0.92);
+  backdrop-filter: blur(8px);
+  border: 1.5px solid #6b8a3e;
+  border-radius: 14px;
+  padding: 20px 26px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.58);
+}
+
 .gameover-overlay.hidden {
   display: none;
 }
@@ -1140,13 +1169,18 @@ body.mode-pvp .board-wrapper {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.65);
-  backdrop-filter: blur(4px);
+  background: rgba(0, 0, 0, 0.36);
+  backdrop-filter: blur(2px);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 16px;
   z-index: 50;
+}
+
+#settings-modal.modal-backdrop {
+  background: rgba(0, 0, 0, 0.16);
+  backdrop-filter: none;
 }
 
 .modal-backdrop.hidden {
@@ -1301,7 +1335,7 @@ body[data-theme="3d"] .piece.black .piece-sub {
   text-shadow: 0 1px 2px #000;
 }
 
-/* 3. Pixel Top-Down (RPG phong cách Cainos) */
+/* 3. Pixel Top-Down (Đền Đá Cổ) */
 body[data-theme="pixel"] {
   --bg: #161d17;
   --surface: rgba(24, 31, 25, 0.88);
@@ -2860,4 +2894,876 @@ body[data-theme="nulltale"] .hint-dot.capture {
   background-color: currentColor;
   mask: var(--piece-glyph) center / contain no-repeat;
   pointer-events: none;
+}
+
+.forest-fab-bar {
+  display: none;
+}
+
+.panel-toggle-btn {
+  padding: 5px 10px;
+  font-size: 0.78rem;
+  opacity: 0.72;
+  border: 1px solid var(--border);
+}
+
+.panel-toggle-btn.active {
+  opacity: 1;
+  border-color: color-mix(in srgb, var(--accent) 65%, var(--border));
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface-2));
+}
+
+body:not([data-theme="forest"]) .panel-hidden {
+  display: none !important;
+}
+
+body[data-theme="forest"] .panel-toggles-group {
+  display: none !important;
+}
+
+@media (max-width: 900px) {
+  .panel-toggles-group {
+    display: none !important;
+  }
+}
+
+/* Rừng Cổ Tích (Full-Viewport Immersive World — bỏ khung hộp cố định, HUD nổi gọn nhẹ) */
+body[data-theme="forest"] {
+  --bg: #83a448;
+  --surface: rgba(24, 34, 20, 0.88);
+  --surface-2: rgba(34, 48, 28, 0.92);
+  --border: #6f8a48;
+  --board-line: #443b2c;
+  --accent: #d97724;
+  background: #83a448;
+  overflow: hidden;
+  image-rendering: pixelated;
+}
+
+body[data-theme="forest"] .app-container {
+  max-width: none;
+  width: 100vw;
+  height: 100dvh;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+}
+
+body[data-theme="forest"] .app-header {
+  position: fixed;
+  top: 8px;
+  left: 12px;
+  right: 12px;
+  z-index: 40;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  pointer-events: none;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  margin: 0;
+}
+
+body[data-theme="forest"] .header-top-row,
+body[data-theme="forest"] .controls-bar {
+  pointer-events: auto;
+  background: rgba(18, 30, 14, 0.78);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(114, 150, 62, 0.55);
+  border-radius: 10px;
+  padding: 5px 10px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+body[data-theme="forest"] .title-group .subtitle {
+  display: none;
+}
+
+body[data-theme="forest"] .main-layout {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  padding: 0;
+  margin: 0;
+  gap: 0;
+}
+
+body[data-theme="forest"] .splitter {
+  display: none !important;
+}
+
+body[data-theme="forest"] .board-section {
+  position: fixed;
+  inset: 0;
+  width: 100vw !important;
+  height: 100dvh !important;
+  max-width: none !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: #83a448;
+}
+
+body[data-theme="forest"] .status-banner {
+  position: fixed;
+  bottom: 14px;
+  left: 14px;
+  z-index: 35;
+  width: auto;
+  max-width: calc(100vw - 240px);
+  background: rgba(18, 30, 14, 0.80);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(114, 150, 62, 0.55);
+  border-radius: 10px;
+  padding: 6px 12px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+body[data-theme="forest"] .pvp-clock-bar {
+  position: fixed;
+  bottom: 58px;
+  left: 14px;
+  z-index: 35;
+  width: auto;
+  background: rgba(18, 30, 14, 0.84);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(114, 150, 62, 0.55);
+}
+
+body[data-theme="forest"] .forest-fab-bar {
+  display: flex;
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 45;
+  gap: 8px;
+}
+
+body[data-theme="forest"] .forest-fab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(114, 150, 62, 0.65);
+  background: rgba(18, 30, 14, 0.84);
+  backdrop-filter: blur(6px);
+  color: #f3eed7;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+  transition: transform 0.14s ease, background 0.14s ease;
+}
+
+body[data-theme="forest"] .forest-fab-btn:hover,
+body[data-theme="forest"] .forest-fab-btn.active {
+  background: var(--accent);
+  border-color: #fbbf24;
+  color: #fff;
+  transform: translateY(-1px);
+}
+
+body[data-theme="forest"] .chat-panel,
+body[data-theme="forest"] .moves-panel {
+  position: fixed !important;
+  right: 14px !important;
+  bottom: 62px !important;
+  width: min(350px, calc(100vw - 28px)) !important;
+  height: min(440px, calc(100dvh - 140px)) !important;
+  z-index: 50 !important;
+  background: rgba(18, 30, 14, 0.92) !important;
+  backdrop-filter: blur(8px);
+  border: 1.5px solid #6b8a3e !important;
+  border-radius: 12px !important;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65) !important;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(14px);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+body[data-theme="forest"] .chat-panel.forest-open,
+body[data-theme="forest"] .moves-panel.forest-open {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+body[data-theme="forest"] .mobile-panel-switch,
+body[data-theme="forest"] .mobile-chat-button {
+  display: none !important;
+}
+
+body[data-theme="forest"] .board-space {
+  --forest-board-width: min(92cqw, calc((100cqh - 156px) * 0.9 + 18px));
+  --forest-center-y: 52%;
+  display: grid;
+  position: relative;
+  isolation: isolate;
+  place-items: center;
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  padding-top: 72px;
+  padding-bottom: 56px;
+  min-height: 0;
+  overflow: hidden;
+  container-type: size;
+  background: #83a448;
+}
+
+body[data-theme="forest"] .board-wrapper {
+  width: var(--forest-board-width);
+  container-type: inline-size;
+  padding: 3px 5px;
+  background: none;
+  box-shadow: none;
+  border: none;
+}
+
+/* Tâm sân đất trong bản đồ 960x576 trùng với tâm lưới cờ ở mọi kích thước. */
+body[data-theme="forest"] .board-canvas-wrap::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: 50%;
+  width: calc(100% * 960 / 288);
+  aspect-ratio: 960 / 576;
+  transform: translate(-50%, -50%);
+  background: url("../assets/forest/glade.png?v=26") center / 100% 100% no-repeat;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.forest-ambience {
+  display: none;
+}
+
+body[data-theme="forest"] .forest-ambience {
+  display: block;
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: 50%;
+  width: calc(100% * 960 / 288);
+  aspect-ratio: 960 / 576;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.forest-world-prop {
+  position: absolute;
+  image-rendering: pixelated;
+}
+
+.forest-campfire-base {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.forest-campfire-fx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.forest-campfire-fx::before {
+  content: "";
+  position: absolute;
+  inset: -18% 12% 46%;
+  background: radial-gradient(ellipse, rgb(255 210 86 / 33%), transparent 68%);
+  animation: forest-fire-glow 0.92s ease-in-out infinite alternate;
+}
+
+.forest-flame {
+  position: absolute;
+  left: 35%;
+  bottom: 78%;
+  width: 30%;
+  height: 63%;
+  background: url("../assets/forest/fx/campfire-flame.png") 0 0 / 600% 100% no-repeat;
+  image-rendering: pixelated;
+  animation: forest-flame-flicker 0.68s steps(6, end) infinite;
+}
+
+.forest-ember {
+  position: absolute;
+  left: 50%;
+  bottom: 117%;
+  width: 3.5%;
+  aspect-ratio: 1;
+  background: #f5dd52;
+  animation: forest-ember-rise 1.96s linear infinite;
+}
+
+@keyframes forest-fire-glow {
+  from { opacity: 0.55; }
+  to { opacity: 1; }
+}
+
+@keyframes forest-flame-flicker {
+  to { background-position-x: 120%; }
+}
+
+@keyframes forest-ember-rise {
+  0% { transform: translate(0, 0); opacity: 0; }
+  15% { opacity: 1; }
+  80% { opacity: 0.65; }
+  100% { transform: translate(var(--ember-drift), -680%); opacity: 0; }
+}
+
+.forest-wind {
+  position: absolute;
+  width: 13%;
+  height: 4%;
+  border-radius: 50%;
+  box-shadow: inset 0 -2px 0 -1px rgb(228 255 193 / 35%);
+  opacity: 0;
+  animation: forest-wind-pass 8s linear infinite;
+}
+
+@keyframes forest-wind-pass {
+  0%, 68% { transform: translate(-60%, 0) rotate(-9deg); opacity: 0; }
+  78% { opacity: 0.65; }
+  100% { transform: translate(120%, -40%) rotate(-9deg); opacity: 0; }
+}
+
+/* The bend starts where the moving foliage meets the fixed roots. */
+.forest-plant-roots,
+.forest-plant-crown,
+.forest-plant-hit {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.forest-plant-roots {
+  clip-path: inset(var(--forest-root-line) 0 0);
+}
+
+.forest-plant-crown {
+  clip-path: inset(0 0 calc(100% - var(--forest-root-line)) 0);
+  animation: forest-plant-bend var(--sway-dur) ease-in-out var(--sway-delay) infinite;
+}
+
+@keyframes forest-plant-bend {
+  0%, 100% { transform: skewX(0); }
+  35% { transform: skewX(0.3deg); }
+  70% { transform: skewX(-0.2deg); }
+}
+
+.forest-ambience .portrait-only {
+  display: none;
+}
+
+.forest-water-shimmer {
+  position: absolute;
+  border-radius: 40%;
+  background: radial-gradient(circle at 35% 35%, rgba(220, 252, 255, 0.36), rgba(145, 224, 240, 0.12) 55%, transparent 75%);
+  mix-blend-mode: screen;
+  animation: forest-water-pulse 3.6s ease-in-out infinite;
+}
+
+@keyframes forest-water-pulse {
+  0%, 100% {
+    opacity: 0.25;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 0.72;
+    transform: scale(1.04);
+  }
+}
+
+.forest-firefly {
+  position: absolute;
+  z-index: 600;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #fef08a;
+  box-shadow: 0 0 6px 2px rgba(253, 224, 71, 0.75);
+  animation: forest-firefly-float var(--ff-dur, 7s) ease-in-out var(--ff-delay, 0s) infinite;
+}
+
+@keyframes forest-firefly-float {
+  0%, 100% {
+    transform: translate(0, 0) scale(0.8);
+    opacity: 0.2;
+  }
+  25% {
+    transform: translate(10px, -12px) scale(1.15);
+    opacity: 0.9;
+  }
+  60% {
+    transform: translate(-8px, -20px) scale(0.95);
+    opacity: 0.65;
+  }
+  85% {
+    transform: translate(6px, -6px) scale(1.1);
+    opacity: 0.85;
+  }
+}
+
+.forest-creature {
+  position: absolute;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.forest-creature-butterfly {
+  z-index: 600;
+  animation: forest-butterfly-drift var(--fly-dur, 7.5s) ease-in-out var(--fly-delay, 0s) infinite;
+}
+
+.forest-creature-butterfly > img {
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  animation: forest-wing-flap 0.24s ease-in-out infinite;
+}
+
+@keyframes forest-butterfly-drift {
+  0%, 100% {
+    transform: translate(0, 0) rotate(-6deg);
+  }
+  25% {
+    transform: translate(16px, -14px) rotate(8deg);
+  }
+  50% {
+    transform: translate(26px, 4px) rotate(-4deg);
+  }
+  75% {
+    transform: translate(10px, 12px) rotate(10deg);
+  }
+}
+
+@keyframes forest-wing-flap {
+  0%, 100% {
+    transform: scaleX(1);
+  }
+  50% {
+    transform: scaleX(0.32);
+  }
+}
+
+.forest-creature-hop {
+  transform-origin: 50% 90%;
+  animation: forest-critter-hop var(--hop-dur, 4.4s) ease-in-out var(--hop-delay, 0s) infinite;
+}
+
+@keyframes forest-critter-hop {
+  0%, 72%, 100% {
+    transform: translate(0, 0) scale(1, 1);
+  }
+  78% {
+    transform: translate(0, 1px) scale(1.08, 0.9);
+  }
+  84% {
+    transform: translate(4px, -7px) scale(0.95, 1.06);
+  }
+  91% {
+    transform: translate(6px, 0) scale(1.05, 0.94);
+  }
+  96% {
+    transform: translate(0, -2px) scale(1, 1);
+  }
+}
+
+body[data-theme="forest"] #board-svg {
+  position: relative;
+}
+
+/* Lưới nằm trong tilemap. Giữ chữ Sở Hà và nhóm vẽ nước đi của SVG. */
+body[data-theme="forest"] #board-svg > :is(line, rect, path) {
+  display: none;
+}
+
+body[data-theme="forest"] #board-svg > text {
+  fill: #fff2ba;
+  paint-order: stroke;
+  stroke: #2c2216;
+  stroke-width: 2.6px;
+  stroke-linejoin: round;
+  font-size: 16px;
+  font-weight: 600;
+  transform: translateY(-2px);
+}
+
+body[data-theme="forest"] :is(.board-coords-top, .board-coords-bottom) {
+  color: #fff2ba;
+  text-shadow: 1px 1px #314329, -1px -1px #314329;
+  font-size: clamp(8px, 3.4cqw, 12px);
+}
+
+body[data-theme="forest"] .piece {
+  border: 0;
+  box-shadow: none !important;
+  filter: none !important;
+}
+
+/* Giữ nguyên điểm neo trên mặt đất để bóng đổ không bay theo khi nhấc quân */
+body[data-theme="forest"] .piece:is(:hover, .selected, .dragging, .sliding) {
+  transform: translate(-50%, -50%);
+}
+
+/* Bóng đổ pixel-art nằm cố định trên mặt đất, giãn nhẹ khi nhấc quân lên cao */
+body[data-theme="forest"] .piece::after {
+  content: "";
+  position: absolute;
+  inset: -6%;
+  z-index: -2;
+  background: var(--forest-shadow) center / contain no-repeat;
+  image-rendering: pixelated;
+  pointer-events: none;
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+}
+
+/* Toàn bộ khối 2.5D (thân gỗ/đá + chữ) nằm trong 1 container duy nhất để không bao giờ bị lệch trên Safari */
+body[data-theme="forest"] .forest-piece-body {
+  position: absolute;
+  inset: -6%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding-top: 16%;
+  background: var(--forest-token) center / contain no-repeat;
+  image-rendering: pixelated;
+  pointer-events: none;
+  backface-visibility: hidden;
+  will-change: transform;
+  transform-origin: 50% 62%;
+  transform: translate3d(0, -1px, 0);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), filter 0.18s ease;
+}
+
+body[data-theme="forest"] .forest-piece-body .piece-glyph {
+  width: 60%;
+  height: 52%;
+  translate: none;
+  transform: scaleY(0.92);
+}
+
+body[data-theme="forest"] .forest-piece-body .piece-char:not(.piece-glyph) {
+  transform: scaleY(0.92);
+  line-height: 1;
+}
+
+body[data-theme="forest"] .piece.red .forest-piece-body .piece-glyph,
+body[data-theme="forest"] .piece.red .forest-piece-body .piece-char {
+  filter: drop-shadow(0 1px 0 rgba(255, 232, 185, 0.45));
+}
+
+body[data-theme="forest"] .piece.black .forest-piece-body .piece-glyph,
+body[data-theme="forest"] .piece.black .forest-piece-body .piece-char {
+  filter: drop-shadow(0 1px 0 rgba(10, 14, 10, 0.72));
+}
+
+body[data-theme="forest"] .piece:hover .forest-piece-body {
+  transform: translate3d(0, -4px, 0) rotate(-2.5deg) scale(1.04);
+}
+
+body[data-theme="forest"] .piece:hover::after {
+  transform: scale(1.03);
+  opacity: 0.78;
+}
+
+body[data-theme="forest"] .piece:is(.selected, .dragging, .sliding) .forest-piece-body {
+  transform: translate3d(0, -12px, 0) rotate(var(--move-tilt, -4deg)) scale(1.1);
+}
+
+body[data-theme="forest"] .piece.selected .forest-piece-body {
+  filter: drop-shadow(0 0 2px #fde047) drop-shadow(0 0 1px #1a140c);
+}
+
+body[data-theme="forest"] .piece:is(.selected, .dragging, .sliding)::after {
+  transform: scale(1.08);
+  opacity: 0.56;
+}
+
+@keyframes forest-land-inertia {
+  0% {
+    transform: translate3d(0, -9px, 0) rotate(var(--move-tilt, 3deg)) scale(1.08);
+  }
+  42% {
+    transform: translate3d(0, 2px, 0) rotate(calc(var(--move-tilt, 2deg) * -0.45)) scale(1.06, 0.94);
+  }
+  72% {
+    transform: translate3d(0, -2px, 0) rotate(calc(var(--move-tilt, 2deg) * 0.2)) scale(0.99, 1.02);
+  }
+  100% {
+    transform: translate3d(0, -1px, 0) rotate(0deg) scale(1);
+  }
+}
+
+@keyframes forest-capture-inertia {
+  0% {
+    transform: translate3d(0, -12px, 0) rotate(var(--move-tilt, 5deg)) scale(1.14);
+  }
+  36% {
+    transform: translate3d(0, 3px, 0) rotate(calc(var(--move-tilt, 4deg) * -0.7)) scale(1.12, 0.89);
+  }
+  68% {
+    transform: translate3d(0, -3px, 0) rotate(calc(var(--move-tilt, 4deg) * 0.35)) scale(0.97, 1.04);
+  }
+  100% {
+    transform: translate3d(0, -1px, 0) rotate(0deg) scale(1);
+  }
+}
+
+body[data-theme="forest"] .piece.piece-land-inertia .forest-piece-body {
+  animation: forest-land-inertia 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+body[data-theme="forest"] .piece.piece-capture-inertia .forest-piece-body {
+  animation: forest-capture-inertia 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes global-land-inertia {
+  0% {
+    transform: translate(-50%, -55%) rotate(var(--move-tilt, 3deg)) scale(1.06);
+  }
+  42% {
+    transform: translate(-50%, -48%) rotate(calc(var(--move-tilt, 2deg) * -0.45)) scale(1.05, 0.95);
+  }
+  74% {
+    transform: translate(-50%, -51%) rotate(calc(var(--move-tilt, 2deg) * 0.2)) scale(0.99, 1.02);
+  }
+  100% {
+    transform: translate(-50%, -50%) rotate(0deg) scale(1);
+  }
+}
+
+@keyframes global-capture-inertia {
+  0% {
+    transform: translate(-50%, -58%) rotate(var(--move-tilt, 5deg)) scale(1.12);
+  }
+  38% {
+    transform: translate(-50%, -46%) rotate(calc(var(--move-tilt, 4deg) * -0.7)) scale(1.1, 0.91);
+  }
+  70% {
+    transform: translate(-50%, -52%) rotate(calc(var(--move-tilt, 4deg) * 0.3)) scale(0.98, 1.03);
+  }
+  100% {
+    transform: translate(-50%, -50%) rotate(0deg) scale(1);
+  }
+}
+
+body:not([data-theme="forest"]) .piece.piece-land-inertia {
+  animation: global-land-inertia 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+body:not([data-theme="forest"]) .piece.piece-capture-inertia {
+  animation: global-capture-inertia 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+body[data-theme="forest"] .piece.last-move::before {
+  filter: drop-shadow(0 0 2px #60a5fa);
+}
+
+body[data-theme="forest"] .piece.in-check::before {
+  filter: drop-shadow(0 0 3px #ef4444);
+}
+
+body[data-theme="forest"] .piece.last-move .forest-piece-body {
+  filter: drop-shadow(0 0 2px #60a5fa);
+}
+
+body[data-theme="forest"] .piece.in-check .forest-piece-body {
+  filter: drop-shadow(0 0 3px #ef4444);
+}
+
+body[data-theme="forest"] .piece.red {
+  --forest-token: url("../assets/forest/stump.png?v=4");
+  --forest-shadow: url("../assets/forest/stump-shadow.png?v=4");
+  background: none;
+}
+
+body[data-theme="forest"] .piece.black {
+  --forest-token: url("../assets/forest/moss-stone.png?v=4");
+  --forest-shadow: url("../assets/forest/moss-stone-shadow.png?v=4");
+  background: none;
+}
+
+body[data-theme="forest"] .piece:not(.selected, .last-move, .in-check, .dragging) {
+  box-shadow: none;
+}
+
+body[data-theme="forest"] .piece-glyph {
+  width: 56%;
+  height: 56%;
+  translate: 0 -10%;
+}
+
+body[data-theme="forest"] .piece.red :is(.piece-char, .piece-sub) {
+  color: #5b2921;
+}
+
+body[data-theme="forest"] .piece.black :is(.piece-char, .piece-sub) {
+  color: #ffedb8;
+}
+
+body[data-theme="forest"] .piece:not(.font-vi, .font-both) .piece-char {
+  font-size: clamp(8px, 6.8cqw, 34px);
+}
+
+body[data-theme="forest"] .piece.font-both .piece-char {
+  font-size: clamp(7px, 5cqw, 24px);
+}
+
+body[data-theme="forest"] :is(.piece.font-vi .piece-char, .piece-sub) {
+  font-size: clamp(5px, 3cqw, 13px);
+}
+
+@media (min-width: 721px) and (max-width: 1024px) {
+  body[data-theme="forest"] .board-space {
+    min-height: min(420px, 70vh);
+  }
+}
+
+@media (max-width: 720px), (max-width: 1024px) and (max-height: 500px) and (pointer: coarse) {
+  body[data-theme="forest"] .app-header {
+    top: 6px;
+    left: 8px;
+    right: 8px;
+    gap: 6px;
+  }
+
+  body[data-theme="forest"] .header-top-row,
+  body[data-theme="forest"] .controls-bar {
+    width: 100%;
+    padding: 4px 8px;
+    justify-content: space-between;
+  }
+
+  body[data-theme="forest"] .status-banner {
+    bottom: 10px;
+    left: 8px;
+    max-width: calc(100vw - 190px);
+    padding: 5px 8px;
+    font-size: 0.72rem;
+  }
+
+  body[data-theme="forest"] .forest-fab-bar {
+    bottom: 10px;
+    right: 8px;
+    gap: 5px;
+  }
+
+  body[data-theme="forest"] .forest-fab-btn {
+    padding: 6px 10px;
+    font-size: 0.76rem;
+  }
+
+  body[data-theme="forest"] .board-space {
+    --forest-board-width: min(98cqw, 520px, calc((100cqh - 175px) * 0.9));
+    padding-top: 96px;
+    padding-bottom: 54px;
+    min-height: 0;
+  }
+
+  body[data-theme="forest"] .board-canvas-wrap::before {
+    width: calc(100% * 224 / 144);
+    aspect-ratio: 224 / 288;
+    background-image: url("../assets/forest/glade-portrait.png?v=26");
+  }
+
+  body[data-theme="forest"] .forest-ambience {
+    width: calc(100% * 448 / 288);
+    aspect-ratio: 448 / 576;
+  }
+
+  body[data-theme="forest"] .forest-ambience .desktop-only {
+    display: none;
+  }
+
+  body[data-theme="forest"] .forest-ambience .portrait-only {
+    display: block;
+  }
+}
+
+body[data-theme="forest"] .board-space {
+  perspective: 1150px;
+}
+
+body[data-theme="forest"] .board-wrapper {
+  position: relative;
+  left: auto;
+  top: auto;
+  max-width: calc(100% - 12px);
+  transform: rotateX(10deg);
+  transform-origin: center center;
+}
+
+.forest-ambience .forest-interactive {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.forest-creature-butterfly > img {
+  pointer-events: none;
+}
+
+.forest-pond-surface {
+  position: absolute;
+  overflow: hidden;
+  clip-path: polygon(16% 0, 80% 0, 100% 17%, 100% 80%, 80% 100%, 16% 100%, 0 80%, 0 17%);
+}
+
+.forest-ripple {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border: 1px solid #dcfff0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px #a5f1d85c;
+  pointer-events: none;
+  animation: forest-ripple 750ms ease-out both;
+}
+
+@keyframes forest-ripple {
+  from { transform: translate(-50%, -50%) scale(0.25); opacity: 0.9; }
+  to { transform: translate(-50%, -50%) scale(4); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .forest-ripple {
+    animation-name: forest-ripple-fade;
+    animation-duration: 240ms;
+  }
+}
+
+@keyframes forest-ripple-fade {
+  from { transform: translate(-50%, -50%); opacity: 0.8; }
+  to { transform: translate(-50%, -50%); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .forest-sway-prop,
+  .forest-wind,
+  .forest-campfire-fx::before,
+  .forest-flame,
+  .forest-ember {
+    animation: none;
+  }
+  .forest-ember {
+    display: none;
+  }
 }
