@@ -3075,8 +3075,9 @@ body[data-theme="forest"] .forest-fab-btn.active {
 body[data-theme="forest"] .chat-panel,
 body[data-theme="forest"] .moves-panel {
   position: fixed !important;
-  right: 14px !important;
-  bottom: 62px !important;
+  left: auto;
+  right: max(14px, env(safe-area-inset-right)) !important;
+  bottom: calc(48px + max(14px, env(safe-area-inset-bottom))) !important;
   width: min(350px, calc(100vw - 28px)) !important;
   height: min(440px, calc(100dvh - 140px)) !important;
   z-index: 50 !important;
@@ -3093,6 +3094,7 @@ body[data-theme="forest"] .moves-panel {
 
 body[data-theme="forest"] .chat-panel.forest-open,
 body[data-theme="forest"] .moves-panel.forest-open {
+  display: flex;
   opacity: 1;
   pointer-events: auto;
   transform: translateY(0);
@@ -3662,8 +3664,8 @@ body[data-theme="forest"] :is(.piece.font-vi .piece-char, .piece-sub) {
   }
 
   body[data-theme="forest"] .forest-fab-bar {
-    bottom: 10px;
-    right: 8px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    right: max(8px, env(safe-area-inset-right));
     gap: 5px;
   }
 

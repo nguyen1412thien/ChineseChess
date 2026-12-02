@@ -816,6 +816,8 @@
   }
 
   function renderPieces() {
+    const slideWidth = pendingSlideMove ? piecesLayer.clientWidth : 0;
+    const slideHeight = pendingSlideMove ? piecesLayer.clientHeight : 0;
     piecesLayer.innerHTML = '';
     const { displayBoard, lastMove } = getDisplayState();
     const redCheck = isInCheck(displayBoard, 'r');
@@ -885,6 +887,7 @@
         };
         if (isSlideTarget && el.animate) {
           const fromPos = posPercent(pendingSlideMove.fromR, pendingSlideMove.fromC);
+          const slideOffset = `${(fromPos.x - pos.x) * slideWidth / 100}px ${(fromPos.y - pos.y) * slideHeight / 100}px`;
           const impactCb = onSlideImpact;
           onSlideImpact = null;
           el.style.zIndex = '15';
@@ -892,8 +895,8 @@
             el.classList.add('sliding');
             const anim = el.animate(
               [
-                { left: `${fromPos.x}%`, top: `${fromPos.y}%`, offset: 0 },
-                { left: `${pos.x}%`, top: `${pos.y}%`, offset: 1 },
+                { translate: slideOffset, offset: 0 },
+                { translate: '0px 0px', offset: 1 },
               ],
               {
                 duration: 420,
@@ -910,34 +913,26 @@
             const anim = el.animate(
               [
                 {
-                  left: `${fromPos.x}%`,
-                  top: `${fromPos.y}%`,
+                  translate: slideOffset,
                   transform: 'translate(-50%, -50%) scale(1)',
-                  boxShadow: '0 3px 6px rgba(0, 0, 0, 0.35)',
                   easing: 'ease-out',
                   offset: 0,
                 },
                 {
-                  left: `${fromPos.x}%`,
-                  top: `${fromPos.y}%`,
+                  translate: slideOffset,
                   transform: 'translate(-50%, -68%) scale(1.24)',
-                  boxShadow: '0 22px 34px rgba(0, 0, 0, 0.6)',
                   easing: 'cubic-bezier(0.3, 0.1, 0.3, 1)',
                   offset: 0.22,
                 },
                 {
-                  left: `${pos.x}%`,
-                  top: `${pos.y}%`,
+                  translate: '0px 0px',
                   transform: 'translate(-50%, -66%) scale(1.22)',
-                  boxShadow: '0 20px 30px rgba(0, 0, 0, 0.55)',
                   easing: 'ease-in',
                   offset: 0.82,
                 },
                 {
-                  left: `${pos.x}%`,
-                  top: `${pos.y}%`,
+                  translate: '0px 0px',
                   transform: 'translate(-50%, -50%) scale(0.97)',
-                  boxShadow: '0 2px 4px rgba(0, 0, 0, 0.35)',
                   offset: 1,
                 },
               ],
@@ -1409,6 +1404,24 @@
     syncStateToServer();
   }
 
+  async function runAiTask(method, args, localTask) {
+    if (typeof Worker !== 'function') return localTask(...args);
+    let worker;
+    try {
+      worker = new Worker('js/ai-worker.js?v=1');
+      return await new Promise((resolve, reject) => {
+        worker.onmessage = (event) => resolve(event.data);
+        worker.onerror = reject;
+        worker.onmessageerror = reject;
+        worker.postMessage({ method, args });
+      });
+    } catch {
+      return localTask(...args);
+    } finally {
+      worker?.terminate();
+    }
+  }
+
   function makePlayerMove(move, animateSlide = true) {
     const boardBefore = cloneBoard(board);
     const prevNotations = history.map((h) => h.notation);
@@ -1423,10 +1436,16 @@
 
     executeMove(move, animateSlide);
 
+    const gameHistory = history;
+    const moveSide = playerSide;
     // Kiểm tra xem nước vừa rồi có phải nước sai lầm (blunder) thực sự không để AI chủ động trò chuyện
     if (!gameOver) {
       setTimeout(async () => {
-        const { drop, bestMove } = evaluateMoveQuality(boardBefore, move, playerSide, prevNotations);
+        if (gameMode !== 'ai' || history !== gameHistory) return;
+        const { drop, bestMove } = await runAiTask(
+          'evaluateMoveQuality', [boardBefore, move, moveSide, prevNotations], evaluateMoveQuality
+        );
+        if (gameMode !== 'ai' || history !== gameHistory) return;
         if (drop >= 350 && bestMove) {
           const bestNotation = toNotation(boardBefore, bestMove);
           if (bestNotation !== actualNotation) {
@@ -1437,6 +1456,7 @@
               state: { board, turn, history, playerSide, gameOver },
               apiKey: geminiApiKey,
             });
+            if (gameMode !== 'ai' || history !== gameHistory) return;
             appendChatMsg('bot', msg);
             chatHistory.push({ role: 'bot', text: msg });
             Sound.playChatPing();
@@ -1454,19 +1474,20 @@
   function triggerAI(delay = 280) {
     aiThinking = true;
     renderStatus();
-    setTimeout(() => {
+    const position = board;
+    setTimeout(async () => {
+      if (gameMode !== 'ai' || board !== position || gameOver || !aiThinking) return;
       const aiSide = playerSide === 'r' ? 'b' : 'r';
       const recentPositions =
         typeof boardKey === 'function'
           ? history.slice(-12).map((h) => boardKey(h.boardBefore, h.side))
           : [];
-      const move = chooseBestMove(
-        board,
-        aiSide,
-        aiLevel,
-        history.map((h) => h.notation),
-        recentPositions
+      const move = await runAiTask(
+        'chooseBestMove',
+        [position, aiSide, aiLevel, history.map((h) => h.notation), recentPositions],
+        chooseBestMove
       );
+      if (gameMode !== 'ai' || board !== position || gameOver || !aiThinking) return;
       aiThinking = false;
       if (move) {
         executeMove(move, true);
