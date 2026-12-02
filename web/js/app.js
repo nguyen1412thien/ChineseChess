@@ -1548,6 +1548,23 @@
   }
 
   btnSaves.addEventListener('click', () => {
+
+  const btnChatSound = document.getElementById('btn-chat-sound');
+  function updateChatSoundBtn() {
+    if (!btnChatSound || !Sound.isChatMuted) return;
+    const chatMuted = Sound.isChatMuted();
+    btnChatSound.title = chatMuted ? 'Âm thanh chat đang tắt (Bấm để bật)' : 'Âm thanh chat đang bật (Bấm để tắt)';
+    btnChatSound.classList.toggle('is-muted', chatMuted);
+    btnChatSound.setAttribute('aria-pressed', String(!chatMuted));
+  }
+  updateChatSoundBtn();
+  if (btnChatSound && Sound.toggleChatMute) {
+    btnChatSound.addEventListener('click', () => {
+      const nowMuted = Sound.toggleChatMute();
+      updateChatSoundBtn();
+      if (!nowMuted) Sound.playChatPing();
+    });
+  }
     savesModal.classList.remove('hidden');
     renderSavesList();
   });

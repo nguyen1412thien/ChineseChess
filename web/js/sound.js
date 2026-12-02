@@ -3,6 +3,7 @@
   let ctx = null;
   let masterOut = null;
   let muted = localStorage.getItem('xiangqi_muted') === 'true';
+  let chatMuted = localStorage.getItem('xiangqi_chat_muted') === 'true';
   let profile = 'wood'; // 'wood' | 'stone'
 
   function setProfile(nextProfile) {
@@ -200,6 +201,7 @@
     playBell(783.99, 0.14, 0.24, 0);
     playBell(1046.5, 0.22, 0.28, 0.08);
   }
+    if (chatMuted || muted) return;
 
   function playWin() {
     // Ngũ cung (Pentatonic) thắng trận
@@ -226,6 +228,16 @@
     unlock,
     setProfile,
     playPickup,
+  function isChatMuted() {
+    return chatMuted;
+  }
+
+  function toggleChatMute() {
+    chatMuted = !chatMuted;
+    localStorage.setItem('xiangqi_chat_muted', String(chatMuted));
+    return chatMuted;
+  }
+
     playMove,
     playCapture,
     playCheck,
@@ -236,3 +248,5 @@
     toggleMute,
   };
 })(window);
+    isChatMuted,
+    toggleChatMute,

@@ -866,6 +866,24 @@ body.mode-pvp .board-wrapper {
   gap: 8px;
 }
 
+.chat-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+#btn-chat-sound .chat-mute-slash {
+  display: none;
+}
+
+#btn-chat-sound.is-muted {
+  opacity: 0.5;
+}
+
+#btn-chat-sound.is-muted .chat-mute-slash {
+  display: inline;
+}
+
 .chat-panel .panel-title-drag {
   min-width: 0;
 }
