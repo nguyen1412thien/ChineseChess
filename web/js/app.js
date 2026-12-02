@@ -96,6 +96,7 @@
   let pvpRoomId = null;
   let pvpToken = null;
   let pvpRoom = null;
+  let pendingPvpMove = null;
   let pvpEventSource = null;
   let pvpClockTimer = null;
   let pvpEndReason = null;
@@ -1414,7 +1415,7 @@
     const actualNotation = toNotation(boardBefore, move);
 
     if (gameMode === 'pvp') {
-      if (!pvpRoom || pvpRoom.status !== 'playing' || turn !== playerSide) return;
+      if (!pvpRoom || pvpRoom.status !== 'playing' || turn !== playerSide || pendingPvpMove) return;
       executeMove(move, animateSlide);
       sendPvpMove(move, actualNotation);
       return;
@@ -2121,6 +2122,7 @@
   }
 
   function stopPvpTimersAndStream() {
+    pendingPvpMove = null;
     if (pvpEventSource) {
       pvpEventSource.close();
       pvpEventSource = null;
@@ -2160,8 +2162,9 @@
     const shareUrl = `${window.location.origin}/?room=${room.roomId}`;
     if (pvpShareLinkInput) pvpShareLinkInput.value = shareUrl;
     if (pvpRoomCodeEl) pvpRoomCodeEl.textContent = room.roomId;
-    if (pvpQrBox && window.XiangqiQR) {
+    if (pvpQrBox && window.XiangqiQR && pvpQrBox.dataset.shareUrl !== shareUrl) {
       pvpQrBox.innerHTML = window.XiangqiQR.renderSVG(shareUrl, 160);
+      pvpQrBox.dataset.shareUrl = shareUrl;
     }
     const timeLabel = room.gameTimeSec > 0 ? `${Math.round(room.gameTimeSec / 60)} phút` : 'Không giới hạn';
     const moveLabel = room.moveTimeoutSec > 0 ? `${room.moveTimeoutSec}s/nước` : 'Không giới hạn';
@@ -2208,21 +2211,48 @@
     }
   }
 
-  function applyPvpRoomState(room, isInitial = false) {
+  function applyPvpRoomState(room, isInitial = false, reconcile = false) {
     if (!room) return;
+    const sameRoom = pvpRoom?.roomId === room.roomId;
+    if (!isInitial && (gameMode !== 'pvp' || room.roomId !== pvpRoomId)) return;
+    if (!isInitial && sameRoom && room.version < pvpRoom.version) return;
+
+    // Clock snapshots must never replace the DOM nodes running a move animation.
+    if (!isInitial && !reconcile && sameRoom && room.version === pvpRoom.version) {
+      for (const key of ['redTimeLeft', 'blackTimeLeft', 'moveTimeLeft']) {
+        pvpRoom[key] = Math.min(pvpRoom[key], room[key]);
+      }
+      renderPvpClocks();
+      return;
+    }
     const prevStatus = pvpRoom ? pvpRoom.status : null;
     const prevSide = playerSide;
     const prevLen = history.length;
     pvpRoom = room;
 
+    // A chat or clock response can arrive before the server sees our local move.
+    if (!isInitial && !reconcile && pendingPvpMove && room.status === 'playing' &&
+        room.moves.length < history.length) {
+      renderPvpClocks();
+      syncPvpChatUI(room.chat, false);
+      return;
+    }
+
     const sideFromToken = room.playersJoined >= 1 ? (room.mySide || playerSide) : playerSide;
     playerSide = sideFromToken === 'r' || sideFromToken === 'b' ? sideFromToken : playerSide;
     if (prevSide !== playerSide) drawBoardSVG();
 
-    // Dựng lại history từ room.moves để đồng bộ biên bản & phát lại
+    const moves = room.moves || [];
+    const movesChanged = moves.length !== prevLen || moves.some((item, index) => {
+      const previous = history[index];
+      return item.side !== previous.side || item.notation !== previous.notation ||
+        ['fromR', 'fromC', 'toR', 'toC'].some((key) => item.move[key] !== previous.move[key]);
+    });
+
+    // Dựng lại history khi biên bản thực sự thay đổi.
     const rebuilt = [];
     let curB = createInitialBoard();
-    for (const item of room.moves || []) {
+    for (const item of movesChanged || isInitial ? moves : []) {
       const nextB = applyMove(curB, item.move);
       rebuilt.push({
         side: item.side,
@@ -2239,7 +2269,7 @@
     const gotNewMove = !isInitial && rebuilt.length > prevLen;
     const newMoveItem = gotNewMove ? rebuilt[rebuilt.length - 1] : null;
 
-    history = rebuilt;
+    if (movesChanged || isInitial) history = rebuilt;
     board = room.board;
     turn = room.turn;
     pvpEndReason = room.endReason || null;
@@ -2269,7 +2299,11 @@
     updatePvpShareUI(room);
     renderPvpClocks();
     syncPvpChatUI(room.chat, isInitial);
-    render();
+    if (isInitial || movesChanged || prevSide !== playerSide) {
+      render();
+    } else if (prevStatus !== room.status) {
+      renderStatus();
+    }
     if (gameOver) {
       renderGameOverOverlay();
     } else {
@@ -2404,18 +2438,33 @@
 
   async function sendPvpMove(move, notation) {
     if (!pvpRoomId || !pvpToken) return;
+    const request = { roomId: pvpRoomId };
+    pendingPvpMove = request;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 12000);
     try {
-      const res = await fetch(`/api/rooms/${pvpRoomId}/move`, {
+      const res = await fetch(`/api/rooms/${request.roomId}/move`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ playerToken: pvpToken, move, notation }),
+        signal: controller.signal,
       });
       const data = await res.json();
+      if (pendingPvpMove !== request) return;
       if (data.ok && data.room) {
         data.room.mySide = playerSide;
         applyPvpRoomState(data.room);
+        return;
       }
-    } catch {}
+    } catch {
+      if (pendingPvpMove !== request) return;
+    } finally {
+      clearTimeout(timeout);
+      if (pendingPvpMove === request) pendingPvpMove = null;
+    }
+    if (pvpRoomId === request.roomId && pvpRoom) {
+      applyPvpRoomState(pvpRoom, false, true);
+    }
   }
 
   async function sendPvpChat(text) {
