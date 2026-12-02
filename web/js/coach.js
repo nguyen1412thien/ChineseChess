@@ -166,7 +166,7 @@
 
     const prompt = `Bạn là huấn luyện viên Cờ Tướng (Xiangqi) nói tiếng Việt, trả lời ngắn gọn, dễ hiểu.\nNgười chơi cầm: ${playerSideName}.\nNước gần nhất của người chơi (${playerSideName}): ${lastPlayerNote}.\nNước gần nhất của đối thủ (${oppSideName}): ${lastOppNote}.\nLượt hiện tại: ${state.turn === 'r' ? 'Đỏ' : 'Đen'}.\nKhai cuộc: ${opening}.\nBiên bản: ${movesStr || '(chưa đi)'}.\nFEN: ${fen}.${reviewHint}\n\nCâu hỏi của người chơi: ${userText}`;
 
-    const baseModels = ['gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+    const baseModels = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
     const models = cachedWorkingModel
       ? [cachedWorkingModel, ...baseModels.filter((m) => m !== cachedWorkingModel)]
       : baseModels;
@@ -187,7 +187,7 @@
               generationConfig: {
                 maxOutputTokens: 280,
                 temperature: 0.4,
-                thinkingConfig: { thinkingBudget: 0 },
+                thinkingConfig: { thinkingLevel: model === 'gemini-3.5-flash-lite' ? 'MINIMAL' : 'LOW' },
               },
             }),
           }
