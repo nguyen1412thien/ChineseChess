@@ -1404,6 +1404,24 @@
     syncStateToServer();
   }
 
+  async function runAiTask(method, args, localTask) {
+    if (typeof Worker !== 'function') return localTask(...args);
+    let worker;
+    try {
+      worker = new Worker('js/ai-worker.js?v=1');
+      return await new Promise((resolve, reject) => {
+        worker.onmessage = (event) => resolve(event.data);
+        worker.onerror = reject;
+        worker.onmessageerror = reject;
+        worker.postMessage({ method, args });
+      });
+    } catch {
+      return localTask(...args);
+    } finally {
+      worker?.terminate();
+    }
+  }
+
   function makePlayerMove(move, animateSlide = true) {
     const boardBefore = cloneBoard(board);
     const prevNotations = history.map((h) => h.notation);
@@ -1418,10 +1436,16 @@
 
     executeMove(move, animateSlide);
 
+    const gameHistory = history;
+    const moveSide = playerSide;
     // Kiểm tra xem nước vừa rồi có phải nước sai lầm (blunder) thực sự không để AI chủ động trò chuyện
     if (!gameOver) {
       setTimeout(async () => {
-        const { drop, bestMove } = evaluateMoveQuality(boardBefore, move, playerSide, prevNotations);
+        if (gameMode !== 'ai' || history !== gameHistory) return;
+        const { drop, bestMove } = await runAiTask(
+          'evaluateMoveQuality', [boardBefore, move, moveSide, prevNotations], evaluateMoveQuality
+        );
+        if (gameMode !== 'ai' || history !== gameHistory) return;
         if (drop >= 350 && bestMove) {
           const bestNotation = toNotation(boardBefore, bestMove);
           if (bestNotation !== actualNotation) {
@@ -1432,6 +1456,7 @@
               state: { board, turn, history, playerSide, gameOver },
               apiKey: geminiApiKey,
             });
+            if (gameMode !== 'ai' || history !== gameHistory) return;
             appendChatMsg('bot', msg);
             chatHistory.push({ role: 'bot', text: msg });
             Sound.playChatPing();
@@ -1449,19 +1474,20 @@
   function triggerAI(delay = 280) {
     aiThinking = true;
     renderStatus();
-    setTimeout(() => {
+    const position = board;
+    setTimeout(async () => {
+      if (gameMode !== 'ai' || board !== position || gameOver || !aiThinking) return;
       const aiSide = playerSide === 'r' ? 'b' : 'r';
       const recentPositions =
         typeof boardKey === 'function'
           ? history.slice(-12).map((h) => boardKey(h.boardBefore, h.side))
           : [];
-      const move = chooseBestMove(
-        board,
-        aiSide,
-        aiLevel,
-        history.map((h) => h.notation),
-        recentPositions
+      const move = await runAiTask(
+        'chooseBestMove',
+        [position, aiSide, aiLevel, history.map((h) => h.notation), recentPositions],
+        chooseBestMove
       );
+      if (gameMode !== 'ai' || board !== position || gameOver || !aiThinking) return;
       aiThinking = false;
       if (move) {
         executeMove(move, true);
