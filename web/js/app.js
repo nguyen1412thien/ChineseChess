@@ -679,7 +679,14 @@
           'han-huangyou',
         ].includes(pieceStyle);
 
-        if (pieceStyle === 'vi') {
+        if (pieceStyle === 'calligraphy') {
+          const glyph = document.createElement('span');
+          glyph.className = 'piece-char piece-glyph';
+          glyph.style.setProperty('--piece-glyph', `url("../assets/calligraphy/${p}.png")`);
+          glyph.setAttribute('role', 'img');
+          glyph.setAttribute('aria-label', `${info.name} ${info.side === 'r' ? 'đỏ' : 'đen'}`);
+          el.appendChild(glyph);
+        } else if (pieceStyle === 'vi') {
           el.innerHTML = `<span class="piece-char">${info.name}</span>`;
         } else if (pieceStyle === 'both') {
           el.innerHTML = `<span class="piece-char">${info.char}</span><span class="piece-sub">${info.name}</span>`;

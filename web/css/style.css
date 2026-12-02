@@ -2833,3 +2833,13 @@ body[data-theme="nulltale"] .hint-dot.capture {
     width: calc(100% - 160px);
   }
 }
+
+/* Mặt quân và trạng thái hiển thị vẫn lấy từ giao diện đã chọn. */
+.piece-glyph {
+  display: block;
+  width: 70%;
+  height: 70%;
+  background-color: currentColor;
+  mask: var(--piece-glyph) center / contain no-repeat;
+  pointer-events: none;
+}
