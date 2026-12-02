@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cờ Tướng — Luyện Tập & Phân Tích</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Liu+Jian+Mao+Cao&family=Long+Cang&family=Ma+Shan+Zheng&family=Noto+Serif+TC:wght@700;900&family=ZCOOL+QingKe+HuangYou&family=ZCOOL+XiaoWei&family=Zhi+Mang+Xing&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css?v=20261202n" />
+</head>
+<body>
+  <div class="app-container">
+    <header class="app-header">
+      <div class="header-top-row">
+        <div class="title-group">
+          <h1>Cờ Tướng <span class="badge">Luyện Tập &amp; Phân Tích</span></h1>
+          <p class="subtitle">Đánh với máy hoặc chơi cùng bạn bè qua phòng riêng</p>
+        </div>
+
+        <div class="header-right-actions">
+          <div class="mode-switch" id="mode-switch" role="tablist" aria-label="Chế độ chơi">
+            <button type="button" class="mode-pill active" data-mode="ai">Đánh với máy (AI)</button>
+            <button type="button" class="mode-pill" data-mode="pvp">Chơi với bạn bè</button>
+          </div>
+          <select id="game-mode" class="hidden" aria-hidden="true">
+            <option value="ai" selected>Đánh với máy (AI)</option>
+            <option value="pvp">Chơi với bạn bè</option>
+          </select>
+          <button id="btn-settings" class="btn btn-secondary btn-settings" title="Cài đặt font chữ, đồ họa &amp; bố cục">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+            <span>Cài đặt</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="controls-bar">
+        <div class="control-group">
+          <button id="btn-new-game" class="btn btn-primary">Ván mới</button>
+          <button id="btn-resign" class="btn btn-secondary" title="Đầu hàng ván này">Đầu hàng</button>
+          <button id="btn-saves" class="btn btn-secondary">Ván đã lưu</button>
+          <button id="btn-pvp-lobby" class="btn btn-secondary hidden" title="Mở bảng tạo / chia sẻ phòng">Phòng PvP</button>
+        </div>
+
+        <div class="control-group" id="ai-controls-group">
+          <div class="elo-badge" id="elo-badge" title="Điểm Elo của bạn (AI tự cân bằng theo Elo)">
+            Elo: <strong id="elo-value">1200</strong>
+            <span id="streak-badge" class="streak-badge hidden"></span>
+          </div>
+          <label class="control-item" title="Phe của bạn">
+            <span>Phe:</span>
+            <select id="player-side">
+              <option value="random" selected>Ngẫu nhiên</option>
+              <option value="r">Đỏ (Trước)</option>
+              <option value="b">Đen (Sau)</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="control-group">
+          <button id="btn-sound" class="btn-icon" title="Bật/Tắt âm thanh" aria-label="Bật/Tắt âm thanh"></button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-layout" id="main-layout">
+      <aside class="panel chat-panel workspace-panel" data-panel-id="chat">
+        <div class="panel-header">
+          <div class="panel-title-drag" draggable="true" title="Kéo để đổi vị trí khung">
+            <span class="drag-dots">⋮⋮</span>
+            <h2 id="chat-panel-title">Chat Huấn Luyện Viên</h2>
+          </div>
+          <button id="btn-toggle-key" class="btn-icon" title="Cài đặt Gemini API Key (tùy chọn)" aria-label="Cài đặt API Key">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </button>
+        </div>
+        <div id="api-key-box" class="api-key-box hidden">
+          <input id="gemini-key-input" type="password" placeholder="Tùy chọn: Dán Gemini API Key để chat tự do..." />
+          <button id="btn-save-key" class="btn btn-secondary">Lưu</button>
+        </div>
+        <div class="chat-messages" id="chat-messages">
+          <div class="chat-msg bot">
+            Chào bạn! Bạn cứ đánh cờ ở giữa, có thể hỏi mình bất cứ lúc nào (ví dụ: <strong>"Gợi ý nước đi"</strong>, <strong>"Đánh giá thế cờ"</strong>, hoặc hỏi về các thế <strong>Pháo đầu, Bình phong mã...</strong>).
+          </div>
+        </div>
+        <div class="quick-chips" id="coach-quick-row">
+          <button class="chip" data-q="Gợi ý nước đi">Gợi ý nước đi</button>
+          <button class="chip" data-q="Đánh giá thế cờ">Đánh giá thế cờ</button>
+          <button class="chip" data-q="Nước vừa rồi ổn không?">Nước vừa rồi ổn không?</button>
+        </div>
+        <div class="quick-chips hidden" id="pvp-quick-row">
+          <button class="chip pvp-chip" data-pvp-msg="Chúc bạn chơi vui!">Chúc bạn chơi vui!</button>
+          <button class="chip pvp-chip" data-pvp-msg="Nước hay đấy!">Nước hay đấy!</button>
+          <button class="chip pvp-chip" data-pvp-msg="Đánh ván mới nhé!">Đánh ván mới nhé!</button>
+        </div>
+        <form id="chat-form" class="chat-form">
+          <input id="chat-input" type="text" placeholder="Hỏi về nước đi hoặc thế cờ..." autocomplete="off" />
+          <button type="submit" class="btn btn-primary">Gửi</button>
+        </form>
+      </aside>
+
+      <div class="splitter" data-splitter="0" title="Kéo để chỉnh kích thước"></div>
+
+      <section class="board-section workspace-panel" data-panel-id="board">
+        <canvas id="diorama-bg" class="diorama-canvas"></canvas>
+        <canvas id="diorama-fx" class="diorama-canvas diorama-fx"></canvas>
+        <div class="status-banner panel-title-drag" id="status-banner" draggable="true" title="Kéo để đổi vị trí bàn cờ">
+          <div class="status-turn">
+            <span class="drag-dots">⋮⋮</span>
+            <span class="turn-dot red" id="turn-dot"></span>
+            <span id="status-text">Lượt Đỏ (Bạn) đi</span>
+          </div>
+          <div class="pvp-clock-bar hidden" id="pvp-clock-bar">
+            <div class="pvp-clock-side red" id="pvp-clock-red">Đỏ: <strong>--:--</strong></div>
+            <div class="pvp-clock-mid" id="pvp-clock-move">Nước: --</div>
+            <div class="pvp-clock-side black" id="pvp-clock-black">Đen: <strong>--:--</strong></div>
+          </div>
+          <span class="opening-tag" id="opening-tag">Khai cuộc: Chưa xác định</span>
+        </div>
+
+        <div class="board-space">
+          <div class="board-wrapper">
+            <div class="board-coords-top" id="coords-top"></div>
+            <div class="board-canvas-wrap">
+              <svg id="board-svg" viewBox="0 0 540 600" xmlns="http://www.w3.org/2000/svg"></svg>
+              <div id="pieces-layer" class="pieces-layer"></div>
+              <div id="hints-layer" class="hints-layer"></div>
+              <div id="fx-layer" class="fx-layer"></div>
+              <div id="gameover-overlay" class="gameover-overlay hidden"></div>
+            </div>
+            <div class="board-coords-bottom" id="coords-bottom"></div>
+          </div>
+        </div>
+      </section>
+
+      <div class="splitter" data-splitter="1" title="Kéo để chỉnh kích thước"></div>
+
+      <aside class="panel moves-panel workspace-panel" data-panel-id="moves">
+        <div class="panel-header">
+          <div class="panel-title-drag" draggable="true" title="Kéo để đổi vị trí khung">
+            <span class="drag-dots">⋮⋮</span>
+            <h2>Biên bản ván đấu</h2>
+          </div>
+          <span class="move-count" id="move-count">0 nước</span>
+        </div>
+        <div class="replay-bar" id="replay-bar">
+          <button id="btn-rep-first" class="replay-btn" title="Về nước đầu">⏮</button>
+          <button id="btn-rep-prev" class="replay-btn" title="Lùi 1 nước">◀</button>
+          <button id="btn-rep-play" class="replay-btn replay-play" title="Tự động phát lại / Tạm dừng">▶ Phát lại</button>
+          <button id="btn-rep-next" class="replay-btn" title="Tiến 1 nước">▶</button>
+          <button id="btn-rep-last" class="replay-btn" title="Về hiện tại">⏭</button>
+          <button id="btn-rep-live" class="replay-btn replay-live" title="Tiến lại nước cờ hiện tại để đánh tiếp" disabled>Về hiện tại</button>
+          <span class="replay-pos" id="replay-pos">Live</span>
+        </div>
+        <div class="move-list" id="move-list">
+          <div class="empty-hint">Hãy đi nước đầu tiên trên bàn cờ...</div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <div id="saves-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Ván cờ đã lưu</h2>
+        <button id="btn-close-saves" class="btn-icon" aria-label="Đóng">✕</button>
+      </div>
+      <div class="modal-save-row">
+        <input id="save-name-input" type="text" placeholder="Đặt tên ván cờ (để trống sẽ tự đặt theo ngày giờ)..." />
+        <button id="btn-save-current" class="btn btn-primary">Lưu ván hiện tại</button>
+      </div>
+      <div id="saves-list" class="saves-list"></div>
+    </div>
+  </div>
+
+  <!-- Modal Cài đặt (Font chữ, Đồ họa, Bố cục) -->
+  <div id="settings-modal" class="modal-backdrop hidden">
+    <div class="modal-card pvp-modal-card">
+      <div class="modal-header">
+        <h3>Cài đặt giao diện</h3>
+        <button id="btn-close-settings" class="btn-icon" aria-label="Đóng">✕</button>
+      </div>
+      <div class="pvp-section">
+        <div class="pvp-form-grid">
+          <label class="pvp-field" title="Kiểu chữ trên mặt quân">
+            <span>Font chữ quân cờ:</span>
+            <select id="piece-style">
+              <option value="han-kai">Khải thư (Phồn thể)</option>
+              <option value="han-song">Tống thể (Phồn thể)</option>
+              <option value="han-xing">Hành thư (Ma Shan Zheng)</option>
+              <option value="han-long">Bút lông (Long Cang)</option>
+              <option value="han-seal" selected>Thảo thư (Zhi Mang Xing)</option>
+              <option value="han-mao">Cuồng thảo (Liu Jian Mao Cao)</option>
+              <option value="han-xiaowei">Khắc gỗ (ZCOOL XiaoWei)</option>
+              <option value="han-huangyou">Hiện đại (QingKe HuangYou)</option>
+              <option value="han-simp">Giản thể (Khải thư)</option>
+              <option value="vi">Chữ Việt</option>
+              <option value="both">Song ngữ (Hán + Việt)</option>
+            </select>
+          </label>
+          <label class="pvp-field" title="Phong cách đồ họa bàn cờ &amp; quân cờ">
+            <span>Phong cách đồ họa:</span>
+            <select id="visual-theme">
+              <option value="classic" selected>Cổ điển (Gỗ 2D)</option>
+              <option value="pixel">Đền Đá Cổ (Pixel)</option>
+              <option value="paper-map">Bản Đồ Cổ (Giấy Da)</option>
+              <option value="nulltale">Hầm Ngục Tối (Pixel)</option>
+            </select>
+          </label>
+          <label class="pvp-field" title="Kiểu bố cục khung làm việc">
+            <span>Bố cục hiển thị:</span>
+            <select id="layout-mode">
+              <option value="split" selected>50:50</option>
+              <option value="three">3 cột</option>
+            </select>
+          </label>
+        </div>
+        <button id="btn-reset-layout" class="btn btn-secondary pvp-full-btn">Đặt lại bố cục khung mặc định</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Phòng Chơi Với Bạn Bè (PvP) -->
+  <div id="pvp-modal" class="modal-backdrop hidden">
+    <div class="modal-card pvp-modal-card">
+      <div class="modal-header">
+        <h3>Chơi với bạn bè (Phòng riêng)</h3>
+        <button id="btn-close-pvp" class="btn-icon" aria-label="Đóng">✕</button>
+      </div>
+
+      <div id="pvp-setup-view">
+        <div class="pvp-section">
+          <h4>Tạo phòng mới</h4>
+          <div class="pvp-form-grid">
+            <label class="pvp-field">
+              <span>Phe của bạn</span>
+              <span class="pvp-select">
+                <select id="pvp-host-side">
+                  <option value="r">Đỏ · đi trước</option>
+                  <option value="b">Đen · đi sau</option>
+                  <option value="random" selected>Ngẫu nhiên</option>
+                </select>
+              </span>
+            </label>
+            <label class="pvp-field">
+              <span>Thời gian mỗi bên</span>
+              <span class="pvp-select">
+                <select id="pvp-game-time">
+                  <option value="300">5 phút</option>
+                  <option value="600" selected>10 phút</option>
+                  <option value="900">15 phút</option>
+                  <option value="0">Không giới hạn</option>
+                  <option value="random">Ngẫu nhiên</option>
+                </select>
+              </span>
+            </label>
+            <label class="pvp-field">
+              <span>Giới hạn mỗi nước</span>
+              <span class="pvp-select">
+                <select id="pvp-move-timeout">
+                  <option value="30">30 giây</option>
+                  <option value="60" selected>60 giây</option>
+                  <option value="0">Không giới hạn</option>
+                  <option value="random">Ngẫu nhiên</option>
+                </select>
+              </span>
+            </label>
+          </div>
+          <button id="btn-create-room" class="btn btn-primary pvp-full-btn">Tạo phòng &amp; Lấy link / QR mời</button>
+        </div>
+
+        <div class="pvp-divider"><span>hoặc</span></div>
+
+        <div class="pvp-section">
+          <h4>Vào phòng đã có</h4>
+          <div class="modal-save-row">
+            <input id="pvp-join-code" type="text" maxlength="10" placeholder="Nhập mã phòng (vd: A1B2C3)..." autocomplete="off" />
+            <button id="btn-join-room" class="btn btn-secondary">Vào phòng</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="pvp-share-view" class="hidden">
+        <div class="pvp-room-summary" id="pvp-room-summary"></div>
+        <div class="pvp-share-tabs">
+          <button type="button" class="pvp-tab-btn active" data-share-tab="link">Link phòng</button>
+          <button type="button" class="pvp-tab-btn" data-share-tab="qr">Mã QR</button>
+        </div>
+
+        <div id="pvp-share-link-pane" class="pvp-share-pane">
+          <div class="pvp-copy-row">
+            <input id="pvp-share-link" type="text" readonly />
+            <button id="btn-copy-link" class="btn btn-primary">Sao chép link</button>
+          </div>
+          <div class="pvp-copy-row">
+            <span class="pvp-code-label">Mã phòng: <strong id="pvp-room-code">------</strong></span>
+            <button id="btn-copy-code" class="btn btn-secondary">Sao chép mã</button>
+          </div>
+        </div>
+
+        <div id="pvp-share-qr-pane" class="pvp-share-pane hidden">
+          <div id="pvp-qr-box" class="pvp-qr-box"></div>
+          <p class="pvp-qr-hint">Quét mã QR bằng điện thoại hoặc máy khác để vào thẳng phòng</p>
+        </div>
+
+        <div class="pvp-lobby-footer">
+          <span id="pvp-lobby-status" class="pvp-lobby-status">Đang chờ đối phương vào phòng...</span>
+          <button id="btn-leave-room" class="btn btn-secondary">Rời phòng</button>
+        </div>
+      </div>
+
+      <p id="pvp-modal-error" class="pvp-error hidden"></p>
+    </div>
+  </div>
+
+  <script src="js/xiangqi.js?v=20261202"></script>
+  <script src="js/ai.js?v=20261202"></script>
+  <script src="js/sound.js?v=20261202"></script>
+  <script src="js/diorama.js?v=20261202"></script>
+  <script src="js/coach.js?v=20261202d"></script>
+  <script src="js/qr.js?v=20261202"></script>
+  <script src="js/app.js?v=20261202l"></script>
+</body>
+</html>
