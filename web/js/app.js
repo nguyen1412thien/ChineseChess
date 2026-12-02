@@ -420,6 +420,15 @@
   }
   initForestAmbience();
 
+  function syncMetaThemeColor() {
+    const meta = document.getElementById('meta-theme-color');
+    const themeBg = getComputedStyle(document.body).getPropertyValue('--bg').trim() || '#161512';
+    const barColor = visualTheme === 'forest' ? '#24321c' : themeBg;
+    document.documentElement.style.backgroundColor = themeBg;
+    if (meta) meta.setAttribute('content', barColor);
+  }
+  syncMetaThemeColor();
+
   function applyPhScene() {
     if (phSceneSelect) phSceneSelect.value = phScene;
     if (phSceneWrap) phSceneWrap.classList.toggle('hidden', visualTheme !== 'pixelhouse');
@@ -1631,6 +1640,7 @@
     localStorage.setItem('xiangqi_piece_style', pieceStyle);
     drawBoardSVG();
     renderPieces();
+    syncMetaThemeColor();
     window.dispatchEvent(new Event('xiangqi:theme-changed'));
   });
   visualThemeSelect.addEventListener('change', () => {
@@ -1643,6 +1653,7 @@
     Sound.setProfile(visualTheme === 'han-chu' || visualTheme === 'diorama' ? 'stone' : 'wood');
     drawBoardSVG();
     renderPieces();
+    syncMetaThemeColor();
     window.dispatchEvent(new Event('xiangqi:theme-changed'));
   });
   if (phSceneSelect) {
