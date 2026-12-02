@@ -2,12 +2,12 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Cờ Tướng — Luyện Tập & Phân Tích</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Liu+Jian+Mao+Cao&family=Long+Cang&family=Ma+Shan+Zheng&family=Noto+Serif+TC:wght@700;900&family=ZCOOL+QingKe+HuangYou&family=ZCOOL+XiaoWei&family=Zhi+Mang+Xing&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=20261202n" />
+  <link rel="stylesheet" href="css/style.css?v=20261202r" />
 </head>
 <body>
   <div class="app-container">
@@ -37,7 +37,7 @@
         </div>
       </div>
 
-      <div class="controls-bar">
+      <div class="controls-bar" id="game-controls">
         <div class="control-group">
           <button id="btn-new-game" class="btn btn-primary">Ván mới</button>
           <button id="btn-resign" class="btn btn-secondary" title="Đầu hàng ván này">Đầu hàng</button>
@@ -67,11 +67,26 @@
     </header>
 
     <main class="main-layout" id="main-layout">
-      <aside class="panel chat-panel workspace-panel" data-panel-id="chat">
+      <div class="mobile-panel-switch" role="group" aria-label="Thông tin ván đấu">
+        <button type="button" class="btn btn-secondary" data-mobile-panel-button="moves" aria-controls="workspace-moves" aria-expanded="false">Biên bản</button>
+        <button type="button" class="btn btn-secondary" data-mobile-panel-button="game" aria-controls="game-controls" aria-expanded="false">Ván đấu</button>
+        <p id="mobile-chat-preview" class="mobile-chat-preview" role="status"></p>
+        <button type="button" class="btn btn-primary mobile-chat-button" data-mobile-panel-button="chat" aria-label="Chat" aria-controls="workspace-chat" aria-expanded="false">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 11.5a8.4 8.4 0 0 1-8.7 8.1 9.8 9.8 0 0 1-3.4-.6L4 21l1.7-4.1a7.7 7.7 0 0 1-2.1-5.4 8.4 8.4 0 0 1 8.7-8.1 8.4 8.4 0 0 1 8.7 8.1Z"/>
+            <path d="M8 11.5h8"/>
+          </svg>
+          <svg class="mobile-chat-close-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="m6 6 12 12M18 6 6 18"/>
+          </svg>
+          <span class="mobile-chat-unread" aria-hidden="true"></span>
+        </button>
+      </div>
+      <aside class="panel chat-panel workspace-panel" id="workspace-chat" data-panel-id="chat" aria-labelledby="chat-panel-title">
         <div class="panel-header">
           <div class="panel-title-drag" draggable="true" title="Kéo để đổi vị trí khung">
             <span class="drag-dots">⋮⋮</span>
-            <h2 id="chat-panel-title">Chat Huấn Luyện Viên</h2>
+            <h2 id="chat-panel-title" tabindex="-1">Chat Huấn Luyện Viên</h2>
           </div>
           <button id="btn-toggle-key" class="btn-icon" title="Cài đặt Gemini API Key (tùy chọn)" aria-label="Cài đặt API Key">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -141,11 +156,11 @@
 
       <div class="splitter" data-splitter="1" title="Kéo để chỉnh kích thước"></div>
 
-      <aside class="panel moves-panel workspace-panel" data-panel-id="moves">
+      <aside class="panel moves-panel workspace-panel" id="workspace-moves" data-panel-id="moves" aria-labelledby="moves-panel-title">
         <div class="panel-header">
           <div class="panel-title-drag" draggable="true" title="Kéo để đổi vị trí khung">
             <span class="drag-dots">⋮⋮</span>
-            <h2>Biên bản ván đấu</h2>
+            <h2 id="moves-panel-title" tabindex="-1">Biên bản ván đấu</h2>
           </div>
           <span class="move-count" id="move-count">0 nước</span>
         </div>
@@ -213,7 +228,7 @@
               <option value="nulltale">Hầm Ngục Tối (Pixel)</option>
             </select>
           </label>
-          <label class="pvp-field" title="Kiểu bố cục khung làm việc">
+          <label class="pvp-field desktop-layout-control" title="Kiểu bố cục khung làm việc">
             <span>Bố cục hiển thị:</span>
             <select id="layout-mode">
               <option value="split" selected>50:50</option>
@@ -221,7 +236,7 @@
             </select>
           </label>
         </div>
-        <button id="btn-reset-layout" class="btn btn-secondary pvp-full-btn">Đặt lại bố cục khung mặc định</button>
+        <button id="btn-reset-layout" class="btn btn-secondary pvp-full-btn desktop-layout-control">Đặt lại bố cục khung mặc định</button>
       </div>
     </div>
   </div>
@@ -325,6 +340,6 @@
   <script src="js/diorama.js?v=20261202"></script>
   <script src="js/coach.js?v=20261202e"></script>
   <script src="js/qr.js?v=20261202"></script>
-  <script src="js/app.js?v=20261202l"></script>
+  <script src="js/app.js?v=20261202o"></script>
 </body>
 </html>

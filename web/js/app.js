@@ -47,6 +47,11 @@
   const btnResign = document.getElementById('btn-resign');
   const btnSound = document.getElementById('btn-sound');
 
+  const mobileLayout = window.matchMedia(
+    '(max-width: 720px), (max-width: 1024px) and (max-height: 500px) and (pointer: coarse)'
+  );
+  const mobileChatPreview = document.getElementById('mobile-chat-preview');
+  const mobileChatButton = document.querySelector('.mobile-chat-button');
   const chatMessagesEl = document.getElementById('chat-messages');
   const chatForm = document.getElementById('chat-form');
   const chatInput = document.getElementById('chat-input');
@@ -1259,7 +1264,7 @@
   // Cho phép kéo thả quân cờ mượt mà (Pointer Events)
   function startPieceDrag(e, r, c, el) {
     Sound.unlock();
-    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    if (!e.isPrimary || dragState || (e.pointerType === 'mouse' && e.button !== 0)) return;
     if (gameOver || aiThinking || turn !== playerSide || viewPly !== null) return;
     if (gameMode === 'pvp' && (!pvpRoom || pvpRoom.status !== 'playing')) return;
     const p = board[r][c];
@@ -1276,6 +1281,7 @@
       c,
       el,
       legal,
+      pointerId: e.pointerId,
       startX: e.clientX,
       startY: e.clientY,
       dragging: false,
@@ -1295,7 +1301,7 @@
   }
 
   window.addEventListener('pointermove', (e) => {
-    if (!dragState) return;
+    if (dragState?.pointerId !== e.pointerId) return;
     const dx = e.clientX - dragState.startX;
     const dy = e.clientY - dragState.startY;
     if (!dragState.dragging && Math.hypot(dx, dy) > 5) {
@@ -1312,7 +1318,7 @@
   });
 
   window.addEventListener('pointerup', (e) => {
-    if (!dragState) return;
+    if (dragState?.pointerId !== e.pointerId) return;
     const state = dragState;
     dragState = null;
 
@@ -1328,6 +1334,13 @@
     } else {
       render();
     }
+  });
+
+  window.addEventListener('pointercancel', (e) => {
+    if (dragState?.pointerId !== e.pointerId) return;
+    const { dragging } = dragState;
+    dragState = null;
+    if (dragging) render();
   });
 
   // Cho phép click vào ô trống để hủy chọn hoặc đi nước hợp lệ
@@ -1809,9 +1822,15 @@
     }
   }
 
-  function syncPvpChatUI(chatList) {
+  function clearMobileChatPreview() {
+    mobileChatPreview.textContent = '';
+    const isOpen = mobileChatButton.getAttribute('aria-expanded') === 'true';
+    mobileChatButton.setAttribute('aria-label', isOpen ? 'Đóng chat' : 'Chat');
+  }
+
+  function syncPvpChatUI(chatList, isInitial) {
     if (!Array.isArray(chatList)) return;
-    let addedNewOppMsg = false;
+    let latestOpponentMessage = null;
     for (const msg of chatList) {
       if (pvpRenderedChatIds.has(msg.id)) continue;
       pvpRenderedChatIds.add(msg.id);
@@ -1821,10 +1840,15 @@
         const isMe = msg.side === playerSide;
         const prefix = isMe ? '' : `[${msg.side === 'r' ? 'Đỏ' : 'Đen'}] `;
         appendChatMsg(isMe ? 'user' : 'bot', `${prefix}${msg.text}`);
-        if (!isMe) addedNewOppMsg = true;
+        if (!isMe) latestOpponentMessage = `${prefix}${msg.text}`;
       }
     }
-    if (addedNewOppMsg) Sound.playChatPing();
+    if (latestOpponentMessage === null) return;
+    Sound.playChatPing();
+    if (!isInitial && mobileLayout.matches && mobileChatButton.getAttribute('aria-expanded') === 'false') {
+      mobileChatPreview.textContent = latestOpponentMessage;
+      mobileChatButton.setAttribute('aria-label', 'Chat · Có tin nhắn mới');
+    }
   }
 
   function applyPvpRoomState(room, isInitial = false) {
@@ -1887,7 +1911,7 @@
 
     updatePvpShareUI(room);
     renderPvpClocks();
-    syncPvpChatUI(room.chat);
+    syncPvpChatUI(room.chat, isInitial);
     render();
     if (gameOver) {
       renderGameOverOverlay();
@@ -1966,6 +1990,7 @@
       localStorage.setItem(`xiangqi_pvp_token_${pvpRoomId}`, pvpToken);
       history = [];
       pvpRenderedChatIds = new Set();
+      clearMobileChatPreview();
       chatMessagesEl.innerHTML = '';
       appendChatMsg('bot', `Đã tạo phòng **${pvpRoomId}**. Chia sẻ link hoặc mã QR cho bạn bè nhé!`);
       data.room.mySide = playerSide;
@@ -2004,6 +2029,7 @@
       localStorage.setItem(`xiangqi_pvp_token_${pvpRoomId}`, pvpToken);
       history = [];
       pvpRenderedChatIds = new Set();
+      clearMobileChatPreview();
       chatMessagesEl.innerHTML = '';
       data.room.mySide = playerSide;
       applyPvpRoomState(data.room, true);
@@ -2085,6 +2111,7 @@
   }
 
   function leavePvpRoom() {
+    clearMobileChatPreview();
     stopPvpTimersAndStream();
     pvpRoomId = null;
     pvpToken = null;
@@ -2106,6 +2133,7 @@
   }
 
   function setGameMode(mode, shouldOpenModal = true, remember = true) {
+    clearMobileChatPreview();
     gameMode = mode === 'pvp' ? 'pvp' : 'ai';
     if (gameModeSelect) gameModeSelect.value = gameMode;
     document.querySelectorAll('#mode-switch .mode-pill').forEach((btn) => {
@@ -2234,9 +2262,65 @@
     const layoutModeSelect = document.getElementById('layout-mode');
     const btnResetLayout = document.getElementById('btn-reset-layout');
 
+    const appContainer = mainLayout.closest('.app-container');
     const chatPanel = mainLayout.querySelector('.workspace-panel[data-panel-id="chat"]');
     const boardPanel = mainLayout.querySelector('.workspace-panel[data-panel-id="board"]');
     const movesPanel = mainLayout.querySelector('.workspace-panel[data-panel-id="moves"]');
+    const boardSpace = boardPanel.querySelector('.board-space');
+    const boardWrapper = boardSpace.querySelector('.board-wrapper');
+
+    function centerMobileBoard() {
+      if (!mobileLayout.matches) return;
+      const space = boardSpace.getBoundingClientRect();
+      const halfBoardHeight = boardWrapper.getBoundingClientRect().height / 2;
+      const screenCenter = window.innerHeight / 2 - space.top;
+      const center = Math.max(halfBoardHeight, Math.min(screenCenter, space.height - halfBoardHeight));
+      boardSpace.style.setProperty('--mobile-board-center', `${center}px`);
+    }
+
+    const boardResizeObserver = new ResizeObserver(centerMobileBoard);
+    boardResizeObserver.observe(boardSpace);
+    boardResizeObserver.observe(boardWrapper);
+    window.addEventListener('resize', centerMobileBoard);
+
+
+    const mobilePanelSwitch = mainLayout.querySelector('.mobile-panel-switch');
+    const mobilePanelButtons = mobilePanelSwitch.querySelectorAll('button');
+
+    function setMobilePanel(panelId) {
+      appContainer.dataset.mobilePanel = panelId;
+      mobilePanelButtons.forEach((button) => {
+        button.setAttribute('aria-expanded', String(button.dataset.mobilePanelButton === panelId));
+      });
+      if (panelId === 'chat' || !mobileChatPreview.textContent) clearMobileChatPreview();
+      if (panelId === 'chat') {
+        chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+      }
+    }
+
+    mobilePanelButtons.forEach((button) => {
+      button.addEventListener('click', () => {
+        const panelId = button.dataset.mobilePanelButton;
+        const isOpen = appContainer.dataset.mobilePanel === panelId;
+        setMobilePanel(isOpen ? '' : panelId);
+        if (!isOpen) {
+          const panel = document.getElementById(button.getAttribute('aria-controls'));
+          panel.querySelector('h2, button').focus({ preventScroll: true });
+        }
+      });
+    });
+
+    document.getElementById('game-controls').addEventListener('click', (e) => {
+      if (!mobileLayout.matches || !e.target.closest('#btn-new-game, #btn-resign, #btn-saves, #btn-pvp-lobby')) return;
+      setMobilePanel('');
+    });
+
+    appContainer.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || !mobileLayout.matches || !appContainer.dataset.mobilePanel) return;
+      const button = mobilePanelSwitch.querySelector('[aria-expanded="true"]');
+      setMobilePanel('');
+      button.focus({ preventScroll: true });
+    });
 
     const splittersV = Array.from(document.querySelectorAll('.splitter'));
     const splitterH = document.createElement('div');
@@ -2272,8 +2356,17 @@
     }
 
     function applyLayout() {
-      mainLayout.innerHTML = '';
-      stackCol.innerHTML = '';
+      mainLayout.replaceChildren();
+      stackCol.replaceChildren();
+
+      const panels = [boardPanel, chatPanel, movesPanel];
+      panels.forEach((panel) => {
+        panel.querySelector('.panel-title-drag').draggable = !mobileLayout.matches;
+      });
+      if (mobileLayout.matches) {
+        mainLayout.append(boardPanel, mobilePanelSwitch, chatPanel, movesPanel);
+        return;
+      }
 
       if (mode === 'three') {
         const panels = orderThree.map(getPanel).filter(Boolean);
@@ -2530,6 +2623,13 @@
       applyLayout();
     });
 
+    mobileLayout.addEventListener('change', () => {
+      setMobilePanel('');
+      clearMobileChatPreview();
+      applyLayout();
+      centerMobileBoard();
+    });
     applyLayout();
+    centerMobileBoard();
   }
 })();
