@@ -2940,169 +2940,171 @@ body[data-theme="forest"] {
   image-rendering: pixelated;
 }
 
-body[data-theme="forest"] .app-container {
-  max-width: none;
-  width: 100vw;
-  height: 100dvh;
-  padding: 0;
-  margin: 0;
-  overflow: hidden;
-}
+@media (min-width: 721px), (orientation: landscape) {
+  body[data-theme="forest"] .app-container {
+    max-width: none;
+    width: 100vw;
+    height: 100dvh;
+    padding: 0;
+    margin: 0;
+    overflow: hidden;
+  }
 
-body[data-theme="forest"] .app-header {
-  position: fixed;
-  top: 8px;
-  left: 12px;
-  right: 12px;
-  z-index: 40;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-  pointer-events: none;
-  background: transparent;
-  border: none;
-  box-shadow: none;
-  padding: 0;
-  margin: 0;
-}
+  body[data-theme="forest"] .app-header {
+    position: fixed;
+    top: 8px;
+    left: 12px;
+    right: 12px;
+    z-index: 40;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    pointer-events: none;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+    margin: 0;
+  }
 
-body[data-theme="forest"] .header-top-row,
-body[data-theme="forest"] .controls-bar {
-  pointer-events: auto;
-  background: rgba(18, 30, 14, 0.78);
-  backdrop-filter: blur(6px);
-  border: 1px solid rgba(114, 150, 62, 0.55);
-  border-radius: 10px;
-  padding: 5px 10px;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
-}
+  body[data-theme="forest"] .header-top-row,
+  body[data-theme="forest"] .controls-bar {
+    pointer-events: auto;
+    background: rgba(18, 30, 14, 0.78);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(114, 150, 62, 0.55);
+    border-radius: 10px;
+    padding: 5px 10px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  }
 
-body[data-theme="forest"] .title-group .subtitle {
-  display: none;
-}
+  body[data-theme="forest"] .title-group .subtitle {
+    display: none;
+  }
 
-body[data-theme="forest"] .main-layout {
-  position: fixed;
-  inset: 0;
-  width: 100vw;
-  height: 100dvh;
-  padding: 0;
-  margin: 0;
-  gap: 0;
-}
+  body[data-theme="forest"] .main-layout {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    padding: 0;
+    margin: 0;
+    gap: 0;
+  }
 
-body[data-theme="forest"] .splitter {
-  display: none !important;
-}
+  body[data-theme="forest"] .splitter {
+    display: none !important;
+  }
 
-body[data-theme="forest"] .board-section {
-  position: fixed;
-  inset: 0;
-  width: 100vw !important;
-  height: 100dvh !important;
-  max-width: none !important;
-  border: none !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  padding: 0 !important;
-  margin: 0 !important;
-  background: #83a448;
-}
+  body[data-theme="forest"] .board-section {
+    position: fixed;
+    inset: 0;
+    width: 100vw !important;
+    height: 100dvh !important;
+    max-width: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #83a448;
+  }
 
-body[data-theme="forest"] .status-banner {
-  position: fixed;
-  bottom: 14px;
-  left: 14px;
-  z-index: 35;
-  width: auto;
-  max-width: calc(100vw - 240px);
-  background: rgba(18, 30, 14, 0.80);
-  backdrop-filter: blur(6px);
-  border: 1px solid rgba(114, 150, 62, 0.55);
-  border-radius: 10px;
-  padding: 6px 12px;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
-}
+  body[data-theme="forest"] .status-banner {
+    position: fixed;
+    bottom: 14px;
+    left: 14px;
+    z-index: 35;
+    width: auto;
+    max-width: calc(100vw - 240px);
+    background: rgba(18, 30, 14, 0.80);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(114, 150, 62, 0.55);
+    border-radius: 10px;
+    padding: 6px 12px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  }
 
-body[data-theme="forest"] .pvp-clock-bar {
-  position: fixed;
-  bottom: 58px;
-  left: 14px;
-  z-index: 35;
-  width: auto;
-  background: rgba(18, 30, 14, 0.84);
-  backdrop-filter: blur(6px);
-  border: 1px solid rgba(114, 150, 62, 0.55);
-}
+  body[data-theme="forest"] .pvp-clock-bar {
+    position: fixed;
+    bottom: 58px;
+    left: 14px;
+    z-index: 35;
+    width: auto;
+    background: rgba(18, 30, 14, 0.84);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(114, 150, 62, 0.55);
+  }
 
-body[data-theme="forest"] .forest-fab-bar {
-  display: flex;
-  position: fixed;
-  right: 14px;
-  bottom: 14px;
-  z-index: 45;
-  gap: 8px;
-}
+  body[data-theme="forest"] .forest-fab-bar {
+    display: flex;
+    position: fixed;
+    right: 14px;
+    bottom: 14px;
+    z-index: 45;
+    gap: 8px;
+  }
 
-body[data-theme="forest"] .forest-fab-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 14px;
-  border-radius: 10px;
-  border: 1px solid rgba(114, 150, 62, 0.65);
-  background: rgba(18, 30, 14, 0.84);
-  backdrop-filter: blur(6px);
-  color: #f3eed7;
-  font-size: 0.84rem;
-  font-weight: 600;
-  cursor: pointer;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
-  transition: transform 0.14s ease, background 0.14s ease;
-}
+  body[data-theme="forest"] .forest-fab-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(114, 150, 62, 0.65);
+    background: rgba(18, 30, 14, 0.84);
+    backdrop-filter: blur(6px);
+    color: #f3eed7;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+    transition: transform 0.14s ease, background 0.14s ease;
+  }
 
-body[data-theme="forest"] .forest-fab-btn:hover,
-body[data-theme="forest"] .forest-fab-btn.active {
-  background: var(--accent);
-  border-color: #fbbf24;
-  color: #fff;
-  transform: translateY(-1px);
-}
+  body[data-theme="forest"] .forest-fab-btn:hover,
+  body[data-theme="forest"] .forest-fab-btn.active {
+    background: var(--accent);
+    border-color: #fbbf24;
+    color: #fff;
+    transform: translateY(-1px);
+  }
 
-body[data-theme="forest"] .chat-panel,
-body[data-theme="forest"] .moves-panel {
-  position: fixed !important;
-  left: auto;
-  right: max(14px, env(safe-area-inset-right)) !important;
-  bottom: calc(48px + max(14px, env(safe-area-inset-bottom))) !important;
-  width: min(350px, calc(100vw - 28px)) !important;
-  height: min(440px, calc(100dvh - 140px)) !important;
-  z-index: 50 !important;
-  background: rgba(18, 30, 14, 0.92) !important;
-  backdrop-filter: blur(8px);
-  border: 1.5px solid #6b8a3e !important;
-  border-radius: 12px !important;
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65) !important;
-  opacity: 0;
-  pointer-events: none;
-  transform: translateY(14px);
-  transition: opacity 0.18s ease, transform 0.18s ease;
-}
+  body[data-theme="forest"] .chat-panel,
+  body[data-theme="forest"] .moves-panel {
+    position: fixed !important;
+    left: auto;
+    right: max(14px, env(safe-area-inset-right)) !important;
+    bottom: calc(48px + max(14px, env(safe-area-inset-bottom))) !important;
+    width: min(350px, calc(100vw - 28px)) !important;
+    height: min(440px, calc(100dvh - 140px)) !important;
+    z-index: 50 !important;
+    background: rgba(18, 30, 14, 0.92) !important;
+    backdrop-filter: blur(8px);
+    border: 1.5px solid #6b8a3e !important;
+    border-radius: 12px !important;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65) !important;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(14px);
+    transition: opacity 0.18s ease, transform 0.18s ease;
+  }
 
-body[data-theme="forest"] .chat-panel.forest-open,
-body[data-theme="forest"] .moves-panel.forest-open {
-  display: flex;
-  opacity: 1;
-  pointer-events: auto;
-  transform: translateY(0);
-}
+  body[data-theme="forest"] .chat-panel.forest-open,
+  body[data-theme="forest"] .moves-panel.forest-open {
+    display: flex;
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0);
+  }
 
-body[data-theme="forest"] .mobile-panel-switch,
-body[data-theme="forest"] .mobile-chat-button {
-  display: none !important;
+  body[data-theme="forest"] .mobile-panel-switch,
+  body[data-theme="forest"] .mobile-chat-button {
+    display: none !important;
+  }
 }
 
 body[data-theme="forest"] .board-space {
@@ -3641,37 +3643,39 @@ body[data-theme="forest"] :is(.piece.font-vi .piece-char, .piece-sub) {
 }
 
 @media (max-width: 720px), (max-width: 1024px) and (max-height: 500px) and (pointer: coarse) {
-  body[data-theme="forest"] .app-header {
-    top: 6px;
-    left: 8px;
-    right: 8px;
-    gap: 6px;
-  }
+  @media (orientation: landscape) {
+    body[data-theme="forest"] .app-header {
+      top: 6px;
+      left: 8px;
+      right: 8px;
+      gap: 6px;
+    }
 
-  body[data-theme="forest"] .header-top-row,
-  body[data-theme="forest"] .controls-bar {
-    width: 100%;
-    padding: 4px 8px;
-    justify-content: space-between;
-  }
+    body[data-theme="forest"] .header-top-row,
+    body[data-theme="forest"] .controls-bar {
+      width: 100%;
+      padding: 4px 8px;
+      justify-content: space-between;
+    }
 
-  body[data-theme="forest"] .status-banner {
-    bottom: 10px;
-    left: 8px;
-    max-width: calc(100vw - 190px);
-    padding: 5px 8px;
-    font-size: 0.72rem;
-  }
+    body[data-theme="forest"] .status-banner {
+      bottom: 10px;
+      left: 8px;
+      max-width: calc(100vw - 190px);
+      padding: 5px 8px;
+      font-size: 0.72rem;
+    }
 
-  body[data-theme="forest"] .forest-fab-bar {
-    bottom: max(10px, env(safe-area-inset-bottom));
-    right: max(8px, env(safe-area-inset-right));
-    gap: 5px;
-  }
+    body[data-theme="forest"] .forest-fab-bar {
+      bottom: max(10px, env(safe-area-inset-bottom));
+      right: max(8px, env(safe-area-inset-right));
+      gap: 5px;
+    }
 
-  body[data-theme="forest"] .forest-fab-btn {
-    padding: 6px 10px;
-    font-size: 0.76rem;
+    body[data-theme="forest"] .forest-fab-btn {
+      padding: 6px 10px;
+      font-size: 0.76rem;
+    }
   }
 
   body[data-theme="forest"] .board-space {
@@ -3698,6 +3702,13 @@ body[data-theme="forest"] :is(.piece.font-vi .piece-char, .piece-sub) {
 
   body[data-theme="forest"] .forest-ambience .portrait-only {
     display: block;
+  }
+}
+
+@media (max-width: 720px) and (orientation: portrait) {
+  body[data-theme="forest"] .board-space {
+    --forest-board-width: min(98cqw, 480px, calc((100cqh - 24px) * 0.9));
+    padding: 0;
   }
 }
 

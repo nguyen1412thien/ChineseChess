@@ -1272,6 +1272,12 @@
       e.stopPropagation();
       overlayDismissed = true;
       renderGameOverOverlay();
+      if (visualTheme === 'forest' &&
+          window.matchMedia('(max-width: 720px) and (orientation: portrait)').matches) {
+        const movesButton = document.querySelector('[data-mobile-panel-button="moves"]');
+        if (movesButton?.getAttribute('aria-expanded') === 'false') movesButton.click();
+        return;
+      }
       if (visualTheme === 'forest' && movesPanelEl && !movesPanelEl.classList.contains('forest-open')) {
         closeForestDrawers();
         movesPanelEl.classList.add('forest-open');
