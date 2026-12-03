@@ -15,7 +15,7 @@
   } = window.Xiangqi;
 
   const { chooseBestMove, evaluateMoveQuality, boardKey } = window.XiangqiAI;
-  const { answerQuestion, reactToBadMove, chooseMoveWithGemini } = window.XiangqiCoach;
+  const { answerQuestion, reactToBadMove } = window.XiangqiCoach;
   const Sound = window.XiangqiSound;
   const Diorama = window.XiangqiDiorama;
 
@@ -103,6 +103,9 @@
     if (gameMode === 'local') return true;
     return turn === playerSide;
   }
+  const PVP_SERVER_URL = 'https://xiangqi-server-uwks.onrender.com';
+  const pvpUrl = (path) => `${PVP_SERVER_URL}${path}`;
+
   let pvpRoomId = null;
   let pvpToken = null;
   let pvpRoom = null;
@@ -1460,11 +1463,23 @@
     syncStateToServer();
   }
 
+  const activeWorkers = new Set();
+
+  function cancelAiTasks() {
+    for (const w of activeWorkers) {
+      try {
+        w.terminate();
+      } catch {}
+    }
+    activeWorkers.clear();
+  }
+
   async function runAiTask(method, args, localTask) {
     if (typeof Worker !== 'function') return localTask(...args);
     let worker;
     try {
-      worker = new Worker('js/ai-worker.js?v=1');
+      worker = new Worker('js/ai-worker.js?v=20261203');
+      activeWorkers.add(worker);
       return await new Promise((resolve, reject) => {
         worker.onmessage = (event) => resolve(event.data);
         worker.onerror = reject;
@@ -1474,7 +1489,10 @@
     } catch {
       return localTask(...args);
     } finally {
-      worker?.terminate();
+      if (worker) {
+        activeWorkers.delete(worker);
+        worker.terminate();
+      }
     }
   }
 
@@ -1538,23 +1556,11 @@
         typeof boardKey === 'function'
           ? history.slice(-12).map((h) => boardKey(h.boardBefore, h.side))
           : [];
-      let move = null;
-      if (aiLevel === 10 && typeof chooseMoveWithGemini === 'function') {
-        const llmRes = await chooseMoveWithGemini({
-          board: position,
-          aiSide,
-          history,
-          apiKey: geminiApiKey,
-        });
-        move = llmRes?.move || null;
-      }
-      if (!move) {
-        move = await runAiTask(
-          'chooseBestMove',
-          [position, aiSide, Math.min(9, aiLevel), history.map((h) => h.notation), recentPositions],
-          chooseBestMove
-        );
-      }
+      const move = await runAiTask(
+        'chooseBestMove',
+        [position, aiSide, aiLevel, history.map((h) => h.notation), recentPositions],
+        chooseBestMove
+      );
       if (gameMode !== 'ai' || board !== position || gameOver || !aiThinking) return;
       aiThinking = false;
       if (move) {
@@ -1568,6 +1574,7 @@
   }
 
   function startNewGame() {
+    cancelAiTasks();
     stopReplayAuto();
     viewPly = null;
     board = createInitialBoard();
@@ -1660,12 +1667,6 @@
     aiLevelSelect.addEventListener('change', () => {
       aiLevel = getSelectedAILevel();
       localStorage.setItem('xiangqi_ai_level', String(aiLevel));
-      if (aiLevel === 10 && !geminiApiKey) {
-        appendChatMsg(
-          'bot',
-          'Bạn đã chọn **Mốc 10 — AI Thực (Gemini)**. Hãy bấm nút bánh răng ở góc khung Chat để dán Gemini API Key (dùng chung cho cả Chat và AI đánh cờ); khi chưa có Key, máy sẽ tạm dùng thuật toán Mốc 9.'
-        );
-      }
     });
   }
   playerSideSelect.addEventListener('change', startNewGame);
@@ -2435,7 +2436,7 @@
       renderPvpClocks();
       if (hitZero && pvpRoomId) {
         try {
-          const res = await fetch(`/api/rooms/${pvpRoomId}`);
+          const res = await fetch(pvpUrl(`/api/rooms/${pvpRoomId}`));
           if (res.ok) {
             const data = await res.json();
             if (data.ok && data.room) {
@@ -2450,7 +2451,7 @@
 
   function connectPvpStream(roomId) {
     if (pvpEventSource) pvpEventSource.close();
-    pvpEventSource = new EventSource(`/api/rooms/${roomId}/events`);
+    pvpEventSource = new EventSource(pvpUrl(`/api/rooms/${roomId}/events`));
     pvpEventSource.onmessage = (ev) => {
       try {
         const room = JSON.parse(ev.data);
@@ -2464,7 +2465,7 @@
   async function createPvpRoom() {
     showPvpError('');
     try {
-      const res = await fetch('/api/rooms', {
+      const res = await fetch(pvpUrl('/api/rooms'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -2507,7 +2508,7 @@
     showPvpError('');
     const token = savedToken || localStorage.getItem(`xiangqi_pvp_token_${rid}`) || null;
     try {
-      const res = await fetch(`/api/rooms/${encodeURIComponent(rid)}/join`, {
+      const res = await fetch(pvpUrl(`/api/rooms/${encodeURIComponent(rid)}/join`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ playerToken: token }),
@@ -2546,7 +2547,7 @@
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 12000);
     try {
-      const res = await fetch(`/api/rooms/${request.roomId}/move`, {
+      const res = await fetch(pvpUrl(`/api/rooms/${request.roomId}/move`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ playerToken: pvpToken, move, notation }),
@@ -2574,7 +2575,7 @@
     const clean = (text || '').trim();
     if (!clean || !pvpRoomId || !pvpToken) return;
     try {
-      const res = await fetch(`/api/rooms/${pvpRoomId}/chat`, {
+      const res = await fetch(pvpUrl(`/api/rooms/${pvpRoomId}/chat`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ playerToken: pvpToken, text: clean }),
@@ -2590,7 +2591,7 @@
   async function requestPvpResign() {
     if (!pvpRoomId || !pvpToken) return;
     try {
-      const res = await fetch(`/api/rooms/${pvpRoomId}/resign`, {
+      const res = await fetch(pvpUrl(`/api/rooms/${pvpRoomId}/resign`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ playerToken: pvpToken }),
@@ -2606,7 +2607,7 @@
   async function requestPvpRematch() {
     if (!pvpRoomId || !pvpToken) return;
     try {
-      const res = await fetch(`/api/rooms/${pvpRoomId}/rematch`, {
+      const res = await fetch(pvpUrl(`/api/rooms/${pvpRoomId}/rematch`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ playerToken: pvpToken }),
