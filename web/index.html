@@ -11,28 +11,40 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Liu+Jian+Mao+Cao&family=Long+Cang&family=Ma+Shan+Zheng&family=Noto+Serif+TC:wght@700;900&family=ZCOOL+QingKe+HuangYou&family=ZCOOL+XiaoWei&family=Zhi+Mang+Xing&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=Liu+Jian+Mao+Cao&family=Long+Cang&family=Ma+Shan+Zheng&family=Noto+Serif+TC:wght@700;900&family=ZCOOL+QingKe+HuangYou&family=ZCOOL+XiaoWei&family=Zhi+Mang+Xing&display=swap" rel="stylesheet" /></noscript>
-  <link rel="stylesheet" href="css/style.css?v=20261203a" />
+  <link rel="stylesheet" href="css/style.css?v=20261203-menu" />
 </head>
 <body>
-  <div class="app-container">
-    <header class="app-header">
-      <div class="header-top-row">
-        <div class="title-group">
-          <h1>Cờ Tướng <span class="badge">Luyện Tập &amp; Phân Tích</span></h1>
-          <p class="subtitle">Đánh với máy hoặc chơi cùng bạn bè qua phòng riêng</p>
-        </div>
+  <main id="home-screen" class="home-screen">
+    <h1>Cờ Tướng</h1>
+    <nav class="home-actions" aria-label="Menu chính">
+      <button type="button" class="btn btn-primary" data-start-mode="ai"><strong>AI</strong><span>Chơi với máy</span></button>
+      <button type="button" class="btn btn-secondary" data-start-mode="local"><strong>2P</strong><span>Hai người chơi trên cùng thiết bị</span></button>
+      <button type="button" class="btn btn-secondary" data-start-mode="pvp"><strong>PvP</strong><span>Chơi trực tuyến với người khác</span></button>
+      <button type="button" class="btn btn-secondary" id="btn-home-settings">Cài đặt</button>
+      <button type="button" class="btn btn-secondary" id="btn-exit">Thoát</button>
+    </nav>
+  </main>
+  <main id="exit-screen" class="home-screen hidden">
+    <h1>Đã thoát Cờ Tướng</h1>
+    <button type="button" class="btn btn-primary" id="btn-return-home">Mở menu chính</button>
+  </main>
 
-        <div class="header-right-actions">
-          <div class="mode-switch" id="mode-switch" role="tablist" aria-label="Chế độ chơi">
-            <button type="button" class="mode-pill active" data-mode="ai">Đánh với máy (AI)</button>
-            <button type="button" class="mode-pill" data-mode="local">2 người chơi</button>
-            <button type="button" class="mode-pill" data-mode="pvp">Chơi với bạn bè</button>
-          </div>
-          <select id="game-mode" class="hidden" aria-hidden="true">
-            <option value="ai" selected>Đánh với máy (AI)</option>
-            <option value="local">2 người chơi</option>
-            <option value="pvp">Chơi với bạn bè</option>
-          </select>
+  <div class="app-container hidden">
+    <header class="app-header">
+      <div class="match-actions" role="group" aria-label="Thao tác trong ván">
+        <button type="button" class="btn btn-secondary" id="btn-toggle-moves" aria-controls="workspace-moves" aria-expanded="false">Biên bản</button>
+        <button type="button" class="btn btn-secondary" id="btn-coach" aria-controls="workspace-chat" aria-expanded="false">Cố vấn</button>
+        <button type="button" class="btn btn-secondary" id="btn-resign">Đầu hàng</button>
+        <button type="button" class="btn btn-primary" id="btn-match-menu" aria-haspopup="dialog">Menu</button>
+      </div>
+    </header>
+
+    <dialog id="game-controls" class="match-menu" aria-labelledby="match-menu-title">
+      <div class="modal-header">
+        <h2 id="match-menu-title">Menu trong ván</h2>
+        <form method="dialog"><button class="btn-icon" aria-label="Đóng menu">✕</button></form>
+      </div>
+      <div class="match-menu-actions">
           <button id="btn-settings" class="btn btn-secondary btn-settings" title="Cài đặt font chữ, đồ họa &amp; bố cục">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="3"></circle>
@@ -40,20 +52,16 @@
             </svg>
             <span>Cài đặt</span>
           </button>
-        </div>
-      </div>
-
-      <div class="controls-bar" id="game-controls">
-        <div class="control-group">
-          <button id="btn-new-game" class="btn btn-primary">Ván mới</button>
-          <button id="btn-resign" class="btn btn-secondary" title="Đầu hàng ván này">Đầu hàng</button>
-          <button id="btn-saves" class="btn btn-secondary">Ván đã lưu</button>
-          <button id="btn-pvp-lobby" class="btn btn-secondary hidden" title="Mở bảng tạo / chia sẻ phòng">Phòng PvP</button>
-        </div>
-
+        <button id="btn-new-game" class="btn btn-secondary">Ván mới</button>
+        <button id="btn-home" class="btn btn-secondary">Về menu chính</button>
+        <button id="btn-saves" class="btn btn-secondary">Ván đã lưu</button>
+        <button id="btn-resume-autosave" class="btn btn-secondary hidden">Mở ván tự động lưu</button>
+        <button id="btn-pvp-lobby" class="btn btn-secondary hidden">Phòng PvP</button>
+        <button type="button" id="btn-toggle-chat" class="btn btn-secondary hidden" aria-controls="workspace-chat" aria-expanded="false">Chat với đối phương</button>
+        <button id="btn-sound" class="btn-icon" title="Bật/Tắt âm thanh" aria-label="Bật/Tắt âm thanh"></button>
         <div class="control-group" id="ai-controls-group">
-          <div class="elo-badge" id="elo-badge" title="Điểm Elo của bạn (AI tự cân bằng theo Elo)">
-            Elo: <strong id="elo-value">1200</strong>
+          <div class="elo-badge" id="elo-badge">
+            Elo <strong id="elo-value">1200</strong>
             <span id="streak-badge" class="streak-badge hidden"></span>
           </div>
           <label class="control-item" title="Độ khó Bot (1 Tân Thủ – 10 Chí Tôn)">
@@ -81,21 +89,13 @@
           </label>
         </div>
 
-        <div class="control-group panel-toggles-group" id="panel-toggles-group">
-          <button type="button" id="btn-toggle-chat" class="btn btn-secondary panel-toggle-btn active" title="Bật / Tắt khung Chat" aria-pressed="true">Chat</button>
-          <button type="button" id="btn-toggle-moves" class="btn btn-secondary panel-toggle-btn active" title="Bật / Tắt Biên bản ván đấu" aria-pressed="true">Biên bản</button>
-        </div>
-
-        <div class="control-group">
-          <button id="btn-sound" class="btn-icon" title="Bật/Tắt âm thanh" aria-label="Bật/Tắt âm thanh"></button>
-        </div>
       </div>
-    </header>
+      <form method="dialog"><button class="btn btn-primary pvp-full-btn">Tiếp tục ván</button></form>
+    </dialog>
 
     <main class="main-layout" id="main-layout">
       <div class="mobile-panel-switch" role="group" aria-label="Thông tin ván đấu">
         <button type="button" class="btn btn-secondary" data-mobile-panel-button="moves" aria-controls="workspace-moves" aria-expanded="false">Biên bản</button>
-        <button type="button" class="btn btn-secondary" data-mobile-panel-button="game" aria-controls="game-controls" aria-expanded="false">Ván đấu</button>
         <p id="mobile-chat-preview" class="mobile-chat-preview" role="status"></p>
         <button type="button" class="btn btn-primary mobile-chat-button" data-mobile-panel-button="chat" aria-label="Chat" aria-controls="workspace-chat" aria-expanded="false">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -285,6 +285,60 @@
     </div>
   </div>
 
+  <dialog id="pvp-coach" class="match-menu" aria-labelledby="pvp-coach-title">
+    <div class="modal-header">
+      <h2 id="pvp-coach-title">Cố vấn</h2>
+      <form method="dialog"><button class="btn-icon" aria-label="Đóng cố vấn">✕</button></form>
+    </div>
+    <form id="pvp-coach-form" class="chat-form">
+      <input name="question" aria-label="Câu hỏi cho cố vấn" placeholder="Hỏi về thế cờ..." required />
+      <button class="btn btn-primary">Hỏi</button>
+    </form>
+    <p id="pvp-coach-answer" role="status"></p>
+  </dialog>
+
+  <!-- Modal Chọn Tùy Chọn Đánh Với Máy (AI) -->
+  <div id="ai-modal" class="modal-backdrop hidden">
+    <div class="modal-card pvp-modal-card">
+      <div class="modal-header">
+        <h3>Đánh với máy (AI)</h3>
+        <button id="btn-close-ai" class="btn-icon" aria-label="Đóng">✕</button>
+      </div>
+      <div class="pvp-section">
+        <div class="pvp-form-grid">
+          <label class="pvp-field">
+            <span>Cấp độ AI</span>
+            <span class="pvp-select">
+              <select id="ai-modal-level">
+                <option value="1">1 — Tân Thủ</option>
+                <option value="2">2 — Nhập Môn</option>
+                <option value="3">3 — Sơ Cấp</option>
+                <option value="4">4 — Trung Cấp</option>
+                <option value="5" selected>5 — Khá</option>
+                <option value="6">6 — Cao Thủ</option>
+                <option value="7">7 — Kiện Tướng</option>
+                <option value="8">8 — Đại Sư</option>
+                <option value="9">9 — Đặc Cấp</option>
+                <option value="10">10 — AI Thực (Gemini)</option>
+              </select>
+            </span>
+          </label>
+          <label class="pvp-field">
+            <span>Phe của bạn</span>
+            <span class="pvp-select">
+              <select id="ai-modal-side">
+                <option value="random" selected>Ngẫu nhiên</option>
+                <option value="r">Đỏ · đi trước</option>
+                <option value="b">Đen · đi sau</option>
+              </select>
+            </span>
+          </label>
+        </div>
+        <button id="btn-start-ai-game" class="btn btn-primary pvp-full-btn">Bắt đầu ván đấu</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal Phòng Chơi Với Bạn Bè (PvP) -->
   <div id="pvp-modal" class="modal-backdrop hidden">
     <div class="modal-card pvp-modal-card">
@@ -385,6 +439,6 @@
   <script src="js/coach.js?v=20261203"></script>
   <script src="js/qr.js?v=20261202"></script>
   <script src="js/forest-scene.js?v=6"></script>
-  <script src="js/app.js?v=20261203c"></script>
+  <script src="js/app.js?v=20261203-menu"></script>
 </body>
 </html>

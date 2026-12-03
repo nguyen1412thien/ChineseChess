@@ -55,6 +55,7 @@
   const mobileChatPreview = document.getElementById('mobile-chat-preview');
   const mobileChatButton = document.querySelector('.mobile-chat-button');
   const chatMessagesEl = document.getElementById('chat-messages');
+  const coachWelcome = chatMessagesEl.innerHTML;
   const chatForm = document.getElementById('chat-form');
   const chatInput = document.getElementById('chat-input');
   const btnToggleKey = document.getElementById('btn-toggle-key');
@@ -62,7 +63,6 @@
   const geminiKeyInput = document.getElementById('gemini-key-input');
   const btnSaveKey = document.getElementById('btn-save-key');
 
-  const gameModeSelect = document.getElementById('game-mode');
   const btnPvpLobby = document.getElementById('btn-pvp-lobby');
   const aiControlsGroup = document.getElementById('ai-controls-group');
   const chatPanelTitle = document.getElementById('chat-panel-title');
@@ -122,7 +122,9 @@
 
   let board = createInitialBoard();
   let turn = 'r';
-  let playerSide = resolvePlayerSide(playerSideSelect ? playerSideSelect.value : 'random');
+  const savedSide = localStorage.getItem('xiangqi_player_side');
+  if (savedSide === 'r' || savedSide === 'b' || savedSide === 'random') playerSideSelect.value = savedSide;
+  let playerSide = resolvePlayerSide(playerSideSelect.value);
   let playerElo = Number(localStorage.getItem('xiangqi_player_elo') || '1200');
   let winStreak = Number(localStorage.getItem('xiangqi_win_streak') || '0');
   let lastEloDelta = null;
@@ -1051,6 +1053,7 @@
   }
 
   function renderStatus() {
+    btnResign.disabled = gameMode === 'pvp' ? pvpRoom?.status !== 'playing' : gameOver;
     const opening = detectOpening(history);
     openingTag.textContent = `Khai cuộc: ${opening}`;
 
@@ -1306,30 +1309,15 @@
         </div>
         <div class="gameover-sub">${subText}</div>
         <div class="gameover-actions">
-          <button class="btn btn-primary" id="btn-overlay-new">${gameMode === 'pvp' ? 'Đánh ván mới (đổi phe)' : 'Chơi ván mới'}</button>
-          <button class="btn btn-secondary" id="btn-overlay-review">Xem lại ván</button>
+          <button class="btn btn-primary" id="btn-overlay-review">Xem lại ván</button>
         </div>
       </div>
     `;
-    gameoverOverlay.querySelector('#btn-overlay-new').addEventListener('click', () => {
-      if (gameMode === 'pvp') requestPvpRematch();
-      else startNewGame();
-    });
     gameoverOverlay.querySelector('#btn-overlay-review').addEventListener('click', (e) => {
       e.stopPropagation();
       overlayDismissed = true;
       renderGameOverOverlay();
-      if (visualTheme === 'forest' &&
-          window.matchMedia('(max-width: 720px) and (orientation: portrait)').matches) {
-        const movesButton = document.querySelector('[data-mobile-panel-button="moves"]');
-        if (movesButton?.getAttribute('aria-expanded') === 'false') movesButton.click();
-        return;
-      }
-      if (visualTheme === 'forest' && movesPanelEl && !movesPanelEl.classList.contains('forest-open')) {
-        closeForestDrawers();
-        movesPanelEl.classList.add('forest-open');
-        if (btnForestMoves) btnForestMoves.classList.add('active');
-      }
+      openMoveHistory();
     });
 
     if (playerWon) {
@@ -1345,6 +1333,11 @@
         setTimeout(() => dot.remove(), 2000);
       }
     }
+  }
+
+  function openMoveHistory() {
+    const button = document.getElementById('btn-toggle-moves');
+    if (button.getAttribute('aria-expanded') === 'false') button.click();
   }
 
   function updateEloAfterGame(playerWon) {
@@ -1577,6 +1570,8 @@
     cancelAiTasks();
     stopReplayAuto();
     viewPly = null;
+    suggestedMove = null;
+    pendingSlideMove = null;
     board = createInitialBoard();
     turn = 'r';
     selected = null;
@@ -1584,6 +1579,8 @@
     history = [];
     gameOver = false;
     overlayDismissed = false;
+    chatHistory = [];
+    chatMessagesEl.innerHTML = coachWelcome;
     resignedSide = null;
     hasAutoSavedFinishedGame = false;
     aiThinking = false;
@@ -1601,19 +1598,29 @@
   }
 
   btnNewGame.addEventListener('click', () => {
+    matchMenu.close();
     if (gameMode === 'pvp') {
-      if (pvpRoomId) requestPvpRematch();
-      else openPvpModal();
+      if (pvpRoomId) {
+        if (confirmReplacement('bắt đầu ván mới')) requestPvpRematch();
+      } else {
+        openPvpModal();
+      }
       return;
     }
-    startNewGame();
+    if (gameMode === 'ai') {
+      openAiModal();
+      return;
+    }
+    if (confirmReplacement('bắt đầu ván mới')) startNewGame();
   });
   btnResign.addEventListener('click', () => {
     if (gameMode === 'pvp') {
-      if (pvpRoomId && pvpRoom?.status === 'playing') requestPvpResign();
+      if (pvpRoom?.status === 'playing' && window.confirm('Đầu hàng ván cờ này? Đối phương sẽ được tính thắng.')) requestPvpResign();
       return;
     }
-    if (gameOver || aiThinking) return;
+    if (gameOver || !window.confirm('Đầu hàng ván cờ này? Đối phương sẽ được tính thắng.')) return;
+    cancelAiTasks();
+    aiThinking = false;
     stopReplayAuto();
     viewPly = null;
     resignedSide = gameMode === 'local' ? turn : playerSide;
@@ -1669,7 +1676,17 @@
       localStorage.setItem('xiangqi_ai_level', String(aiLevel));
     });
   }
-  playerSideSelect.addEventListener('change', startNewGame);
+  let configuredSide = playerSideSelect.value;
+  playerSideSelect.addEventListener('change', () => {
+    if (!confirmReplacement('đổi phe và bắt đầu ván mới')) {
+      playerSideSelect.value = configuredSide;
+      return;
+    }
+    configuredSide = playerSideSelect.value;
+    localStorage.setItem('xiangqi_player_side', configuredSide);
+    matchMenu.close();
+    startNewGame();
+  });
   pieceStyleSelect.addEventListener('change', () => {
     pieceStyle = pieceStyleSelect.value;
     localStorage.setItem('xiangqi_piece_style', pieceStyle);
@@ -1839,6 +1856,8 @@
       aiLevel,
       turn,
       gameOver,
+      resignedSide,
+      mode: gameMode,
       opening: detectOpening(history),
       fen: toFEN(board, turn),
       moves: history.map((h, idx) => ({
@@ -1867,6 +1886,8 @@
 
   function restoreGameData(data) {
     if (!data || !Array.isArray(data.moves)) return false;
+    cancelAiTasks();
+    overlayDismissed = false;
     stopReplayAuto();
     viewPly = null;
     board = createInitialBoard();
@@ -1882,6 +1903,7 @@
     aiLevel = getSelectedAILevel();
     if (playerSideSelect.value !== 'random') {
       playerSideSelect.value = playerSide;
+      configuredSide = playerSide;
     }
 
     for (const m of data.moves) {
@@ -1897,14 +1919,13 @@
       history.push({ boardBefore, move, side, notation, captured, inCheck: oppInCheck });
     }
 
-    gameOver = getLegalMoves(board, turn).length === 0;
-    resignedSide = null;
+    gameOver = Boolean(data.gameOver) || getLegalMoves(board, turn).length === 0;
+    resignedSide = ['r', 'b'].includes(data.resignedSide) ? data.resignedSide : null;
     hasAutoSavedFinishedGame = gameOver;
 
     // Khôi phục lịch sử chat
     chatHistory = Array.isArray(data.chatHistory) ? data.chatHistory.slice() : [];
-    const welcome = chatMessagesEl.firstElementChild ? chatMessagesEl.firstElementChild.outerHTML : '';
-    chatMessagesEl.innerHTML = welcome;
+    chatMessagesEl.innerHTML = coachWelcome;
     for (const msg of chatHistory) {
       appendChatMsg(msg.role === 'user' ? 'user' : 'bot', msg.text || '');
     }
@@ -1915,27 +1936,22 @@
     return true;
   }
 
-  async function initAutoRestore() {
+  async function readAutoSave() {
+    const cached = localStorage.getItem('xiangqi_autosave');
     try {
       const res = await fetch('/api/state');
       if (res.ok) {
-        const serverData = await res.json();
-        if (serverData && (serverData.moves?.length > 0 || serverData.chatHistory?.length > 0)) {
-          restoreGameData(serverData);
-          return;
-        }
+        const data = await res.json();
+        if (data?.moves?.length) return data;
       }
     } catch {}
 
     try {
-      const raw = localStorage.getItem('xiangqi_autosave');
-      if (raw) {
-        const localData = JSON.parse(raw);
-        if (localData && (localData.moves?.length > 0 || localData.chatHistory?.length > 0)) {
-          restoreGameData(localData);
-        }
-      }
-    } catch {}
+      const data = JSON.parse(cached || 'null');
+      return data?.moves?.length ? data : null;
+    } catch {
+      return null;
+    }
   }
 
   // --- Hộp thoại Ván đã lưu ---
@@ -1975,16 +1991,22 @@
           <button class="btn btn-secondary btn-del">Xóa</button>
         </div>
       `;
-      row.querySelector('.btn-load').addEventListener('click', () => {
+      row.querySelector('.btn-load').addEventListener('click', async () => {
+        if (!await confirmDeparture('mở ván đã lưu')) return;
+        setGameMode(item.data.mode === 'local' ? 'local' : 'ai', false, true, false);
         stopReplayAuto();
         restoreGameData(item.data);
         syncStateToServer();
         savesModal.classList.add('hidden');
+        if (gameMode === 'ai' && turn !== playerSide && !gameOver) triggerAI();
       });
-      row.querySelector('.btn-replay').addEventListener('click', () => {
+      row.querySelector('.btn-replay').addEventListener('click', async () => {
+        if (!await confirmDeparture('phát lại ván đã lưu')) return;
+        setGameMode(item.data.mode === 'local' ? 'local' : 'ai', false, true, false);
         stopReplayAuto();
         restoreGameData(item.data);
         savesModal.classList.add('hidden');
+        openMoveHistory();
         jumpToPly(0, false);
         startReplayAuto();
       });
@@ -2049,12 +2071,14 @@
     if (!trimmed) return;
     appendChatMsg('user', trimmed);
     chatHistory.push({ role: 'user', text: trimmed });
+    const currentChat = chatHistory;
     const loadingEl = appendChatMsg('bot', 'Đang phân tích...');
     const res = await answerQuestion(
       trimmed,
       { board, turn, history, playerSide, gameOver },
       geminiApiKey
     );
+    if (chatHistory !== currentChat || !matchVisible()) return;
     loadingEl.innerHTML = formatChatText(res.text);
     chatHistory.push({ role: 'bot', text: res.text });
     Sound.playChatPing();
@@ -2222,6 +2246,7 @@
   }
 
   function closePvpModal() {
+    if (roomRequestPending && !pvpRoomId) return;
     if (pvpModal) pvpModal.classList.add('hidden');
   }
 
@@ -2463,6 +2488,8 @@
   }
 
   async function createPvpRoom() {
+    if (roomRequestPending) return;
+    roomRequestPending = true;
     showPvpError('');
     try {
       const res = await fetch(pvpUrl('/api/rooms'), {
@@ -2491,11 +2518,14 @@
       data.room.mySide = playerSide;
       pvpSetupView.classList.add('hidden');
       pvpShareView.classList.remove('hidden');
+      showMatch();
       applyPvpRoomState(data.room, true);
       connectPvpStream(pvpRoomId);
       rememberGameMode();
     } catch {
       showPvpError('Lỗi kết nối tới server.');
+    } finally {
+      roomRequestPending = false;
     }
   }
 
@@ -2505,6 +2535,8 @@
       showPvpError('Vui lòng nhập mã phòng.');
       return;
     }
+    if (roomRequestPending) return;
+    roomRequestPending = true;
     showPvpError('');
     const token = savedToken || localStorage.getItem(`xiangqi_pvp_token_${rid}`) || null;
     try {
@@ -2527,6 +2559,7 @@
       clearMobileChatPreview();
       chatMessagesEl.innerHTML = '';
       data.room.mySide = playerSide;
+      showMatch();
       applyPvpRoomState(data.room, true);
       connectPvpStream(pvpRoomId);
       rememberGameMode();
@@ -2537,6 +2570,8 @@
       }
     } catch {
       showPvpError('Lỗi kết nối tới server.');
+    } finally {
+      roomRequestPending = false;
     }
   }
 
@@ -2588,8 +2623,10 @@
     } catch {}
   }
 
+  let pvpResigning = false;
   async function requestPvpResign() {
-    if (!pvpRoomId || !pvpToken) return;
+    if (!pvpRoomId || !pvpToken || pvpResigning) return false;
+    pvpResigning = true;
     try {
       const res = await fetch(pvpUrl(`/api/rooms/${pvpRoomId}/resign`), {
         method: 'POST',
@@ -2600,8 +2637,16 @@
       if (data.ok && data.room) {
         data.room.mySide = playerSide;
         applyPvpRoomState(data.room);
+        return true;
       }
-    } catch {}
+      if (pvpRoom?.status === 'finished') return true;
+      window.alert(data.error || 'Chưa thể đầu hàng. Vui lòng thử lại.');
+    } catch {
+      window.alert('Lỗi kết nối tới phòng PvP. Vui lòng thử lại.');
+    } finally {
+      pvpResigning = false;
+    }
+    return false;
   }
 
   async function requestPvpRematch() {
@@ -2628,7 +2673,6 @@
     pvpRoom = null;
     pvpEndReason = null;
     rememberGameMode();
-    openPvpModal();
     render();
     renderGameOverOverlay();
   }
@@ -2643,18 +2687,15 @@
     }, '', url);
   }
 
-  function setGameMode(mode, shouldOpenModal = true, remember = true) {
+  function setGameMode(mode, shouldOpenModal = true, remember = true, reset = true) {
     clearMobileChatPreview();
     gameMode = mode === 'pvp' ? 'pvp' : mode === 'local' ? 'local' : 'ai';
-    if (gameModeSelect) gameModeSelect.value = gameMode;
-    document.querySelectorAll('#mode-switch .mode-pill').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.mode === gameMode);
-    });
     const isPvp = gameMode === 'pvp';
     const isAi = gameMode === 'ai';
     document.body.classList.toggle('mode-pvp', isPvp);
     document.body.classList.toggle('mode-local', gameMode === 'local');
 
+    document.getElementById('btn-toggle-chat').classList.toggle('hidden', !isPvp);
     if (aiControlsGroup) aiControlsGroup.classList.toggle('hidden', !isAi);
     if (btnPvpLobby) btnPvpLobby.classList.toggle('hidden', !isPvp);
     if (pvpClockBar) pvpClockBar.classList.toggle('hidden', !isPvp);
@@ -2686,17 +2727,61 @@
       pvpRoom = null;
       pvpEndReason = null;
       closePvpModal();
-      startNewGame();
+      if (isAi && shouldOpenModal) {
+        openAiModal();
+      } else if (reset) {
+        startNewGame();
+      }
     }
     if (remember) rememberGameMode();
   }
 
-  if (gameModeSelect) {
-    gameModeSelect.addEventListener('change', () => setGameMode(gameModeSelect.value, true));
+  const aiModal = document.getElementById('ai-modal');
+  const btnCloseAi = document.getElementById('btn-close-ai');
+  const aiModalLevel = document.getElementById('ai-modal-level');
+  const aiModalSide = document.getElementById('ai-modal-side');
+  const btnStartAiGame = document.getElementById('btn-start-ai-game');
+
+  function openAiModal() {
+    if (!aiModal) return;
+    aiModal.dataset.fromHome = String(!matchVisible());
+    if (aiModalLevel && aiLevelSelect) aiModalLevel.value = aiLevelSelect.value;
+    if (aiModalSide && playerSideSelect) aiModalSide.value = playerSideSelect.value;
+    aiModal.classList.remove('hidden');
   }
-  document.querySelectorAll('#mode-switch .mode-pill').forEach((btn) => {
-    btn.addEventListener('click', () => setGameMode(btn.dataset.mode, true));
-  });
+
+  function closeAiModal() {
+    if (aiModal) aiModal.classList.add('hidden');
+  }
+
+  if (btnCloseAi) btnCloseAi.addEventListener('click', closeAiModal);
+  if (aiModal) {
+    aiModal.addEventListener('click', (e) => {
+      if (e.target === aiModal) closeAiModal();
+    });
+  }
+  if (btnStartAiGame) {
+    btnStartAiGame.addEventListener('click', () => {
+      const fromHome = aiModal.dataset.fromHome === 'true';
+      if (!fromHome && !confirmReplacement('bắt đầu ván mới')) return;
+      if (aiModalLevel && aiLevelSelect) {
+        aiLevelSelect.value = aiModalLevel.value;
+        localStorage.setItem('xiangqi_ai_level', aiLevelSelect.value);
+      }
+      if (aiModalSide && playerSideSelect) {
+        playerSideSelect.value = aiModalSide.value;
+        configuredSide = playerSideSelect.value;
+        localStorage.setItem('xiangqi_player_side', playerSideSelect.value);
+      }
+      closeAiModal();
+      if (fromHome) {
+        showMatch();
+        setGameMode('ai', false);
+      } else {
+        startNewGame();
+      }
+    });
+  }
 
   const btnSettings = document.getElementById('btn-settings');
   const settingsModal = document.getElementById('settings-modal');
@@ -2722,6 +2807,8 @@
     if (movesPanelEl) movesPanelEl.classList.remove('forest-open');
     if (btnForestChat) btnForestChat.classList.remove('active');
     if (btnForestMoves) btnForestMoves.classList.remove('active');
+    document.getElementById('btn-toggle-moves').setAttribute('aria-expanded', 'false');
+    document.getElementById('btn-coach').setAttribute('aria-expanded', 'false');
   }
 
   if (btnForestChat && chatPanelEl) {
@@ -2732,6 +2819,7 @@
       if (willOpen) {
         chatPanelEl.classList.add('forest-open');
         btnForestChat.classList.add('active');
+        document.getElementById('btn-coach').setAttribute('aria-expanded', String(gameMode !== 'pvp'));
       }
     });
   }
@@ -2743,6 +2831,7 @@
       if (willOpen) {
         movesPanelEl.classList.add('forest-open');
         btnForestMoves.classList.add('active');
+        document.getElementById('btn-toggle-moves').setAttribute('aria-expanded', 'true');
       }
     });
   }
@@ -2762,7 +2851,11 @@
   if (btnClosePvp) btnClosePvp.addEventListener('click', closePvpModal);
   if (btnCreateRoom) btnCreateRoom.addEventListener('click', createPvpRoom);
   if (btnJoinRoom) btnJoinRoom.addEventListener('click', () => joinPvpRoom(pvpJoinCodeInput?.value));
-  if (btnLeaveRoom) btnLeaveRoom.addEventListener('click', leavePvpRoom);
+  if (btnLeaveRoom) btnLeaveRoom.addEventListener('click', async () => {
+    if (!await confirmDeparture('rời phòng')) return;
+    showHome();
+    openPvpModal();
+  });
 
   document.querySelectorAll('.pvp-tab-btn').forEach((tabBtn) => {
     tabBtn.addEventListener('click', () => {
@@ -2793,28 +2886,126 @@
     });
   }
 
+  const homeScreen = document.getElementById('home-screen');
+  const exitScreen = document.getElementById('exit-screen');
+  const matchScreen = document.querySelector('.app-container');
+  const matchMenu = document.getElementById('game-controls');
+  const resumeAutosave = document.getElementById('btn-resume-autosave');
+  const previousGame = readAutoSave();
+  const pvpCoach = document.getElementById('pvp-coach');
+  const pvpCoachForm = document.getElementById('pvp-coach-form');
+  const pvpCoachAnswer = document.getElementById('pvp-coach-answer');
+  let roomRequestPending = false;
+
+  pvpCoachForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const question = new FormData(pvpCoachForm).get('question').trim();
+    if (!question) return;
+    const submit = pvpCoachForm.querySelector('button');
+    submit.disabled = true;
+    pvpCoachAnswer.textContent = 'Đang phân tích…';
+    try {
+      const result = await answerQuestion(question, { board, turn, history, playerSide, gameOver }, '');
+      pvpCoachAnswer.innerHTML = formatChatText(result.text);
+    } catch {
+      pvpCoachAnswer.textContent = 'Chưa thể phân tích thế cờ. Vui lòng thử lại.';
+    } finally {
+      submit.disabled = false;
+    }
+  });
+
+  function matchVisible() {
+    return !matchScreen.classList.contains('hidden');
+  }
+
+  function confirmReplacement(action) {
+    const active = gameMode === 'pvp' ? pvpRoom?.status === 'playing' : !gameOver;
+    return !matchVisible() || !active || window.confirm(`Ván hiện tại sẽ kết thúc. Bạn có muốn ${action}?`);
+  }
+
+  async function confirmDeparture(action) {
+    if (!confirmReplacement(action)) return false;
+    return pvpRoom?.status !== 'playing' || await requestPvpResign();
+  }
+
+  function showMatch() {
+    homeScreen.classList.add('hidden');
+    matchScreen.classList.remove('hidden');
+  }
+
+  function showHome() {
+    matchMenu.close();
+    closePvpModal();
+    stopReplayAuto();
+    cancelAiTasks();
+    aiThinking = false;
+    if (pvpRoomId) leavePvpRoom();
+    matchScreen.dispatchEvent(new Event('match-closed'));
+    matchScreen.classList.add('hidden');
+    homeScreen.classList.remove('hidden');
+    homeScreen.querySelector('button').focus();
+  }
+
+  document.querySelectorAll('[data-start-mode]').forEach((button) => {
+    button.addEventListener('click', () => {
+      if (roomRequestPending) return;
+      const mode = button.dataset.startMode;
+      if (mode === 'ai') openAiModal();
+      if (mode === 'pvp') setGameMode('pvp', true);
+      if (mode === 'local') {
+        showMatch();
+        setGameMode('local', false);
+      }
+    });
+  });
+
+  document.getElementById('btn-home-settings').addEventListener('click', () => btnSettings.click());
+  document.getElementById('btn-match-menu').addEventListener('click', () => matchMenu.showModal());
+  matchMenu.addEventListener('click', (event) => {
+    if (event.target.closest('#btn-settings, #btn-saves, #btn-pvp-lobby, #btn-toggle-chat')) matchMenu.close();
+  });
+  document.getElementById('btn-home').addEventListener('click', async () => {
+    if (await confirmDeparture('về menu chính')) showHome();
+  });
+  document.getElementById('btn-exit').addEventListener('click', () => {
+    const nativeApp = window.Capacitor?.Plugins?.App;
+    if (window.Capacitor?.getPlatform() === 'android' && nativeApp) {
+      nativeApp.exitApp().catch(() => showExitScreen());
+    } else {
+      if (window.opener) window.close();
+      showExitScreen();
+    }
+  });
+  function showExitScreen() {
+    homeScreen.classList.add('hidden');
+    exitScreen.classList.remove('hidden');
+    exitScreen.querySelector('button').focus();
+  }
+  document.getElementById('btn-return-home').addEventListener('click', () => {
+    exitScreen.classList.add('hidden');
+    showHome();
+  });
+
+  previousGame.then((data) => {
+    if (data) resumeAutosave.classList.remove('hidden');
+  });
+  resumeAutosave.addEventListener('click', async () => {
+    const data = await previousGame;
+    if (!data || !await confirmDeparture('mở ván tự động lưu')) return;
+    matchMenu.close();
+    setGameMode(data.mode === 'local' ? 'local' : 'ai', false, true, false);
+    if (restoreGameData(data) && gameMode === 'ai' && turn !== playerSide && !gameOver) triggerAI(450);
+  });
+
   drawBoardSVG();
   render();
   initWorkspaceLayout();
 
   const startupUrl = new URL(window.location.href);
-  const savedView = window.history.state;
-  const invitedRoom = startupUrl.searchParams.get('mode') === 'ai'
-    ? null
-    : startupUrl.searchParams.get('room');
-  const startupRoom = invitedRoom || savedView?.pvpRoomId;
-  if (startupRoom || savedView?.gameMode === 'pvp') {
+  const invitedRoom = startupUrl.searchParams.get('mode') === 'ai' ? null : startupUrl.searchParams.get('room');
+  if (invitedRoom) {
     setGameMode('pvp', true, false);
-    if (startupRoom) joinPvpRoom(startupRoom);
-  } else {
-    if (startupUrl.searchParams.has('room')) {
-      rememberGameMode();
-    }
-    initAutoRestore().then(() => {
-      if (gameMode === 'ai' && turn !== playerSide && !aiThinking && !gameOver) {
-        triggerAI(450);
-      }
-    });
+    joinPvpRoom(invitedRoom);
   }
 
   // --- VS Code-style Workspace: Kéo đổi chỗ & Kéo giãn kích thước (3 cột hoặc 50:50 có kéo lên/xuống) ---
@@ -2850,6 +3041,8 @@
 
     function setMobilePanel(panelId) {
       appContainer.dataset.mobilePanel = panelId;
+      document.getElementById('btn-toggle-moves').setAttribute('aria-expanded', String(panelId === 'moves'));
+      document.getElementById('btn-coach').setAttribute('aria-expanded', String(panelId === 'chat' && gameMode !== 'pvp'));
       mobilePanelButtons.forEach((button) => {
         button.setAttribute('aria-expanded', String(button.dataset.mobilePanelButton === panelId));
       });
@@ -2872,15 +3065,15 @@
     });
 
     document.getElementById('game-controls').addEventListener('click', (e) => {
-      if (!mobileLayout.matches || !e.target.closest('#btn-new-game, #btn-resign, #btn-saves, #btn-pvp-lobby')) return;
+      if (!mobileLayout.matches || !e.target.closest('#btn-new-game, #btn-saves, #btn-pvp-lobby')) return;
       setMobilePanel('');
     });
 
     appContainer.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape' || !mobileLayout.matches || !appContainer.dataset.mobilePanel) return;
+      if (matchMenu.open || e.key !== 'Escape' || !mobileLayout.matches || !appContainer.dataset.mobilePanel) return;
       const button = mobilePanelSwitch.querySelector('[aria-expanded="true"]');
       setMobilePanel('');
-      button.focus({ preventScroll: true });
+      (button?.dataset.mobilePanelButton === 'moves' ? btnToggleMoves : gameMode === 'pvp' ? document.getElementById('btn-match-menu') : btnCoach).focus({ preventScroll: true });
     });
 
     const splittersV = Array.from(document.querySelectorAll('.splitter'));
@@ -2916,19 +3109,21 @@
       return null;
     }
 
-    let showChatPanel = localStorage.getItem('xiangqi_show_chat') !== '0';
-    let showMovesPanel = localStorage.getItem('xiangqi_show_moves') !== '0';
+    let showChatPanel = false;
+    let showMovesPanel = false;
     const btnToggleChat = document.getElementById('btn-toggle-chat');
     const btnToggleMoves = document.getElementById('btn-toggle-moves');
+    const btnCoach = document.getElementById('btn-coach');
 
     function syncPanelToggleButtons() {
       if (btnToggleChat) {
         btnToggleChat.classList.toggle('active', showChatPanel);
-        btnToggleChat.setAttribute('aria-pressed', String(showChatPanel));
+        btnToggleChat.setAttribute('aria-expanded', String(showChatPanel));
+        btnCoach.setAttribute('aria-expanded', String(showChatPanel && gameMode !== 'pvp'));
       }
       if (btnToggleMoves) {
         btnToggleMoves.classList.toggle('active', showMovesPanel);
-        btnToggleMoves.setAttribute('aria-pressed', String(showMovesPanel));
+        btnToggleMoves.setAttribute('aria-expanded', String(showMovesPanel));
       }
     }
 
@@ -3015,20 +3210,33 @@
       }
     }
 
-    if (btnToggleChat) {
-      btnToggleChat.addEventListener('click', () => {
-        showChatPanel = !showChatPanel;
-        localStorage.setItem('xiangqi_show_chat', showChatPanel ? '1' : '0');
+    function toggleMatchPanel(id, event) {
+      if (visualTheme === 'forest') {
+        event.stopPropagation();
+        (id === 'chat' ? btnForestChat : btnForestMoves).click();
+      } else if (mobileLayout.matches) {
+        mobilePanelSwitch.querySelector(`[data-mobile-panel-button="${id}"]`).click();
+      } else {
+        showChatPanel = id === 'chat' && !showChatPanel;
+        showMovesPanel = id === 'moves' && !showMovesPanel;
         applyLayout();
-      });
+      }
     }
-    if (btnToggleMoves) {
-      btnToggleMoves.addEventListener('click', () => {
-        showMovesPanel = !showMovesPanel;
-        localStorage.setItem('xiangqi_show_moves', showMovesPanel ? '1' : '0');
-        applyLayout();
-      });
-    }
+
+    btnToggleChat.addEventListener('click', (event) => {
+      matchMenu.close();
+      toggleMatchPanel('chat', event);
+    });
+    btnToggleMoves.addEventListener('click', (event) => toggleMatchPanel('moves', event));
+    btnCoach.addEventListener('click', (event) => {
+      if (gameMode === 'pvp') {
+        pvpCoachForm.reset();
+        pvpCoachAnswer.textContent = '';
+        pvpCoach.showModal();
+      } else {
+        toggleMatchPanel('chat', event);
+      }
+    });
 
     // 1. Kéo thả đổi vị trí & gộp dọc các khung (kiểu VS Code)
     let draggedPanelId = null;
@@ -3252,6 +3460,13 @@
       applyLayout();
     });
 
+    appContainer.addEventListener('match-closed', () => {
+      closeForestDrawers();
+      setMobilePanel('');
+      showChatPanel = false;
+      showMovesPanel = false;
+      applyLayout();
+    });
     mobileLayout.addEventListener('change', () => {
       setMobilePanel('');
       clearMobileChatPreview();
