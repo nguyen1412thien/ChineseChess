@@ -93,7 +93,16 @@
   const btnLeaveRoom = document.getElementById('btn-leave-room');
   const pvpModalError = document.getElementById('pvp-modal-error');
 
-  let gameMode = 'ai';
+  let gameMode = 'ai'; // 'ai' | 'local' | 'pvp'
+  function getControllableSide() {
+    return gameMode === 'local' ? turn : playerSide;
+  }
+  function canInteractWithBoard() {
+    if (gameOver || aiThinking || viewPly !== null) return false;
+    if (gameMode === 'pvp') return Boolean(pvpRoom && pvpRoom.status === 'playing' && turn === playerSide);
+    if (gameMode === 'local') return true;
+    return turn === playerSide;
+  }
   let pvpRoomId = null;
   let pvpToken = null;
   let pvpRoom = null;
@@ -1076,6 +1085,22 @@
       return;
     }
 
+    if (gameMode === 'local') {
+      if (gameOver) {
+        const winner = resignedSide ? (resignedSide === 'r' ? 'Đen' : 'Đỏ') : (turn === 'r' ? 'Đen' : 'Đỏ');
+        const winnerSide = resignedSide ? (resignedSide === 'r' ? 'b' : 'r') : (turn === 'r' ? 'b' : 'r');
+        const reason = resignedSide ? 'đối phương đầu hàng' : 'chiếu bí';
+        statusText.textContent = `Kết thúc — ${winner} thắng (${reason})`;
+        turnDot.className = `turn-dot ${winnerSide === 'r' ? 'red' : 'black'}`;
+        return;
+      }
+      const sideLabel = turn === 'r' ? 'Đỏ (Người chơi 1)' : 'Đen (Người chơi 2)';
+      const checkLabel = isInCheck(board, turn) ? ' — ĐANG BỊ CHIẾU!' : '';
+      statusText.textContent = `Lượt ${sideLabel}${checkLabel}`;
+      turnDot.className = `turn-dot ${turn === 'r' ? 'red' : 'black'}`;
+      return;
+    }
+
     if (gameOver) {
       const winner = resignedSide ? (resignedSide === 'r' ? 'Đen' : 'Đỏ') : (turn === 'r' ? 'Đen' : 'Đỏ');
       const winnerSide = resignedSide ? (resignedSide === 'r' ? 'b' : 'r') : (turn === 'r' ? 'b' : 'r');
@@ -1142,8 +1167,7 @@
   }
 
   function handleSquareClick(r, c) {
-    if (gameOver || aiThinking || turn !== playerSide || viewPly !== null) return;
-    if (gameMode === 'pvp' && (!pvpRoom || pvpRoom.status !== 'playing')) return;
+    if (!canInteractWithBoard()) return;
 
     const clickedHint = legalHints.find((m) => m.toR === r && m.toC === c);
     if (clickedHint) {
@@ -1152,7 +1176,7 @@
     }
 
     const piece = board[r][c];
-    if (piece && piece[0] === playerSide) {
+    if (piece && piece[0] === getControllableSide()) {
       selected = { r, c };
       legalHints = getLegalMovesForSquare(board, r, c);
       render();
@@ -1252,7 +1276,9 @@
         : '';
 
     const titleText =
-      pvpEndReason === 'timeout_game' || pvpEndReason === 'timeout_move'
+      gameMode === 'local'
+        ? `${winnerLabel.toUpperCase()} THẮNG!`
+        : pvpEndReason === 'timeout_game' || pvpEndReason === 'timeout_move'
         ? 'HẾT GIỜ!'
         : resignedSide || pvpEndReason === 'resign'
         ? 'ĐẦU HÀNG!'
@@ -1268,10 +1294,11 @@
         ? `${winnerLabel} thắng do đối phương đầu hàng sau ${history.length} nước${deltaText}`
         : `${winnerLabel} chiếu bí sau ${history.length} nước${deltaText}`;
 
+    const isWinHighlight = gameMode === 'local' || playerWon;
     gameoverOverlay.classList.remove('hidden');
     gameoverOverlay.innerHTML = `
       <div class="gameover-card">
-        <div class="gameover-title ${playerWon ? 'win' : 'lose'}">
+        <div class="gameover-title ${isWinHighlight ? 'win' : 'lose'}">
           ${titleText}
         </div>
         <div class="gameover-sub">${subText}</div>
@@ -1376,7 +1403,7 @@
     const nextLegal = getLegalMoves(board, turn);
     if (nextLegal.length === 0) {
       gameOver = true;
-      if (!hasAutoSavedFinishedGame) {
+      if (gameMode === 'ai' && !hasAutoSavedFinishedGame) {
         hasAutoSavedFinishedGame = true;
         const winnerSide = turn === 'r' ? 'b' : 'r';
         const playerWon = winnerSide === playerSide;
@@ -1384,6 +1411,12 @@
         const resLabel = playerWon ? 'Thắng' : 'Thua';
         const nowStr = new Date().toLocaleString('vi-VN');
         saveCurrentGameToLibrary(`[${resLabel}] ${detectOpening(history)} (${nowStr})`);
+      } else if (gameMode === 'local' && !hasAutoSavedFinishedGame) {
+        hasAutoSavedFinishedGame = true;
+        const winnerSide = turn === 'r' ? 'b' : 'r';
+        const winnerText = winnerSide === 'r' ? 'Đỏ thắng' : 'Đen thắng';
+        const nowStr = new Date().toLocaleString('vi-VN');
+        saveCurrentGameToLibrary(`[2 người • ${winnerText}] ${detectOpening(history)} (${nowStr})`);
       }
     }
 
@@ -1489,7 +1522,7 @@
       }, animateSlide ? 650 : 250);
     }
 
-    if (!gameOver && turn !== playerSide) {
+    if (gameMode === 'ai' && !gameOver && turn !== playerSide) {
       triggerAI(animateSlide ? 1450 : 750);
     }
   }
@@ -1547,7 +1580,7 @@
     resignedSide = null;
     hasAutoSavedFinishedGame = false;
     aiThinking = false;
-    playerSide = resolvePlayerSide(playerSideSelect.value);
+    playerSide = gameMode === 'local' ? 'r' : resolvePlayerSide(playerSideSelect.value);
     lastEloDelta = null;
     aiLevel = getSelectedAILevel();
     if (Diorama && visualTheme === 'diorama') Diorama.update(dioramaBiome, playerSide === 'b');
@@ -1555,7 +1588,7 @@
     render();
     renderGameOverOverlay();
     syncStateToServer();
-    if (turn !== playerSide) {
+    if (gameMode === 'ai' && turn !== playerSide) {
       triggerAI();
     }
   }
@@ -1576,15 +1609,16 @@
     if (gameOver || aiThinking) return;
     stopReplayAuto();
     viewPly = null;
-    resignedSide = playerSide;
+    resignedSide = gameMode === 'local' ? turn : playerSide;
     gameOver = true;
     selected = null;
     legalHints = [];
     if (!hasAutoSavedFinishedGame) {
       hasAutoSavedFinishedGame = true;
-      updateEloAfterGame(false);
+      if (gameMode === 'ai') updateEloAfterGame(false);
       const nowStr = new Date().toLocaleString('vi-VN');
-      saveCurrentGameToLibrary(`[Đầu hàng] ${detectOpening(history)} (${nowStr})`);
+      const prefix = gameMode === 'local' ? '[2 người • Đầu hàng]' : '[Đầu hàng]';
+      saveCurrentGameToLibrary(`${prefix} ${detectOpening(history)} (${nowStr})`);
     }
     render();
     renderGameOverOverlay();
@@ -1679,10 +1713,9 @@
   function startPieceDrag(e, r, c, el) {
     Sound.unlock();
     if (!e.isPrimary || dragState || (e.pointerType === 'mouse' && e.button !== 0)) return;
-    if (gameOver || aiThinking || turn !== playerSide || viewPly !== null) return;
-    if (gameMode === 'pvp' && (!pvpRoom || pvpRoom.status !== 'playing')) return;
+    if (!canInteractWithBoard()) return;
     const p = board[r][c];
-    if (!p || p[0] !== playerSide) return;
+    if (!p || p[0] !== getControllableSide()) return;
 
     e.preventDefault();
     const legal = getLegalMovesForSquare(board, r, c);
@@ -1761,7 +1794,7 @@
   piecesLayer.addEventListener('click', (e) => {
     if (suppressNextClick) return;
     if (e.target !== piecesLayer) return;
-    if (gameOver || aiThinking || turn !== playerSide || !selected) return;
+    if (!canInteractWithBoard() || !selected) return;
     const { r, c } = clientToSquare(e.clientX, e.clientY);
     if (r >= 0 && r < ROWS && c >= 0 && c < COLS) {
       handleSquareClick(r, c);
@@ -2611,15 +2644,17 @@
 
   function setGameMode(mode, shouldOpenModal = true, remember = true) {
     clearMobileChatPreview();
-    gameMode = mode === 'pvp' ? 'pvp' : 'ai';
+    gameMode = mode === 'pvp' ? 'pvp' : mode === 'local' ? 'local' : 'ai';
     if (gameModeSelect) gameModeSelect.value = gameMode;
     document.querySelectorAll('#mode-switch .mode-pill').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.mode === gameMode);
     });
     const isPvp = gameMode === 'pvp';
+    const isAi = gameMode === 'ai';
     document.body.classList.toggle('mode-pvp', isPvp);
+    document.body.classList.toggle('mode-local', gameMode === 'local');
 
-    if (aiControlsGroup) aiControlsGroup.classList.toggle('hidden', isPvp);
+    if (aiControlsGroup) aiControlsGroup.classList.toggle('hidden', !isAi);
     if (btnPvpLobby) btnPvpLobby.classList.toggle('hidden', !isPvp);
     if (pvpClockBar) pvpClockBar.classList.toggle('hidden', !isPvp);
 
