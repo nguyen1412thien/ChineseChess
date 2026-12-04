@@ -2208,6 +2208,23 @@ body[data-theme="nulltale"] .hint-dot.capture {
 }
 
 /* === Chế độ Chơi với bạn bè (PvP) === */
+.pvp-rematch {
+  position: relative;
+  z-index: 1;
+  padding: 6px 10px;
+  text-align: center;
+}
+
+.pvp-rematch-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pvp-rematch [role] { margin-bottom: 6px; }
+.pvp-rematch [role]:empty { display: none; }
+
 .pvp-clock-bar {
   grid-area: clocks;
   display: flex;
