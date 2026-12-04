@@ -2745,6 +2745,7 @@
     document.body.classList.toggle('mode-local', gameMode === 'local');
 
     document.getElementById('btn-toggle-chat').classList.toggle('hidden', !isPvp);
+    document.getElementById('btn-coach').classList.toggle('hidden', isPvp);
     if (aiControlsGroup) aiControlsGroup.classList.toggle('hidden', !isAi);
     if (btnPvpLobby) btnPvpLobby.classList.toggle('hidden', !isPvp);
     if (pvpClockBar) pvpClockBar.classList.toggle('hidden', !isPvp);
@@ -2862,6 +2863,7 @@
     if (btnForestMoves) btnForestMoves.classList.remove('active');
     document.getElementById('btn-toggle-moves').setAttribute('aria-expanded', 'false');
     document.getElementById('btn-coach').setAttribute('aria-expanded', 'false');
+    document.getElementById('btn-toggle-chat').setAttribute('aria-expanded', 'false');
   }
 
   if (btnForestChat && chatPanelEl) {
@@ -2873,6 +2875,7 @@
         chatPanelEl.classList.add('forest-open');
         btnForestChat.classList.add('active');
         document.getElementById('btn-coach').setAttribute('aria-expanded', String(gameMode !== 'pvp'));
+        document.getElementById('btn-toggle-chat').setAttribute('aria-expanded', String(gameMode === 'pvp'));
       }
     });
   }
@@ -2945,27 +2948,7 @@
   const matchMenu = document.getElementById('game-controls');
   const resumeAutosave = document.getElementById('btn-resume-autosave');
   const previousGame = readAutoSave();
-  const pvpCoach = document.getElementById('pvp-coach');
-  const pvpCoachForm = document.getElementById('pvp-coach-form');
-  const pvpCoachAnswer = document.getElementById('pvp-coach-answer');
   let roomRequestPending = false;
-
-  pvpCoachForm.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    const question = new FormData(pvpCoachForm).get('question').trim();
-    if (!question) return;
-    const submit = pvpCoachForm.querySelector('button');
-    submit.disabled = true;
-    pvpCoachAnswer.textContent = 'Đang phân tích…';
-    try {
-      const result = await answerQuestion(question, { board, turn, history, playerSide, gameOver }, '');
-      pvpCoachAnswer.innerHTML = formatChatText(result.text);
-    } catch {
-      pvpCoachAnswer.textContent = 'Chưa thể phân tích thế cờ. Vui lòng thử lại.';
-    } finally {
-      submit.disabled = false;
-    }
-  });
 
   function matchVisible() {
     return !matchScreen.classList.contains('hidden');
@@ -3015,7 +2998,7 @@
   document.getElementById('btn-home-settings').addEventListener('click', () => btnSettings.click());
   document.getElementById('btn-match-menu').addEventListener('click', () => matchMenu.showModal());
   matchMenu.addEventListener('click', (event) => {
-    if (event.target.closest('#btn-settings, #btn-saves, #btn-pvp-lobby, #btn-toggle-chat')) matchMenu.close();
+    if (event.target.closest('#btn-settings, #btn-saves, #btn-pvp-lobby')) matchMenu.close();
   });
   document.getElementById('btn-home').addEventListener('click', async () => {
     if (await confirmDeparture('về menu chính')) showHome();
@@ -3096,6 +3079,7 @@
       appContainer.dataset.mobilePanel = panelId;
       document.getElementById('btn-toggle-moves').setAttribute('aria-expanded', String(panelId === 'moves'));
       document.getElementById('btn-coach').setAttribute('aria-expanded', String(panelId === 'chat' && gameMode !== 'pvp'));
+      document.getElementById('btn-toggle-chat').setAttribute('aria-expanded', String(panelId === 'chat' && gameMode === 'pvp'));
       mobilePanelButtons.forEach((button) => {
         button.setAttribute('aria-expanded', String(button.dataset.mobilePanelButton === panelId));
       });
@@ -3171,7 +3155,7 @@
     function syncPanelToggleButtons() {
       if (btnToggleChat) {
         btnToggleChat.classList.toggle('active', showChatPanel);
-        btnToggleChat.setAttribute('aria-expanded', String(showChatPanel));
+        btnToggleChat.setAttribute('aria-expanded', String(showChatPanel && gameMode === 'pvp'));
         btnCoach.setAttribute('aria-expanded', String(showChatPanel && gameMode !== 'pvp'));
       }
       if (btnToggleMoves) {
@@ -3276,20 +3260,9 @@
       }
     }
 
-    btnToggleChat.addEventListener('click', (event) => {
-      matchMenu.close();
-      toggleMatchPanel('chat', event);
-    });
+    btnToggleChat.addEventListener('click', (event) => toggleMatchPanel('chat', event));
     btnToggleMoves.addEventListener('click', (event) => toggleMatchPanel('moves', event));
-    btnCoach.addEventListener('click', (event) => {
-      if (gameMode === 'pvp') {
-        pvpCoachForm.reset();
-        pvpCoachAnswer.textContent = '';
-        pvpCoach.showModal();
-      } else {
-        toggleMatchPanel('chat', event);
-      }
-    });
+    btnCoach.addEventListener('click', (event) => toggleMatchPanel('chat', event));
 
     // 1. Kéo thả đổi vị trí & gộp dọc các khung (kiểu VS Code)
     let draggedPanelId = null;
