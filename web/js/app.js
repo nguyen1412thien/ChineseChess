@@ -2248,7 +2248,7 @@
 
   function updatePvpShareUI(room) {
     if (!room) return;
-    const shareUrl = `https://xiangqi-web.onrender.com/?room=${encodeURIComponent(room.roomId)}`;
+    const shareUrl = `${window.location.origin}/?room=${encodeURIComponent(room.roomId)}`;
     if (pvpShareLinkInput) pvpShareLinkInput.value = shareUrl;
     if (pvpRoomCodeEl) pvpRoomCodeEl.textContent = room.roomId;
     if (pvpQrBox && window.XiangqiQR && pvpQrBox.dataset.shareUrl !== shareUrl) {
