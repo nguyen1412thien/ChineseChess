@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Liu+Jian+Mao+Cao&family=Long+Cang&family=Ma+Shan+Zheng&family=Noto+Serif+TC:wght@700;900&family=ZCOOL+QingKe+HuangYou&family=ZCOOL+XiaoWei&family=Zhi+Mang+Xing&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=Liu+Jian+Mao+Cao&family=Long+Cang&family=Ma+Shan+Zheng&family=Noto+Serif+TC:wght@700;900&family=ZCOOL+QingKe+HuangYou&family=ZCOOL+XiaoWei&family=Zhi+Mang+Xing&display=swap" rel="stylesheet" /></noscript>
-  <link rel="stylesheet" href="css/style.css?v=20261204-rematch" />
+  <link rel="stylesheet" href="css/style.css?v=20261204-ios-flows" />
 </head>
 <body>
   <main id="home-screen" class="home-screen">
@@ -174,11 +174,9 @@
           <div id="pvp-rematch-status" role="status"></div>
           <div id="pvp-rematch-error" role="alert"></div>
           <div class="pvp-rematch-actions">
-            <button type="button" class="btn btn-primary" data-rematch="offer">Đánh lại</button>
-            <button type="button" class="btn btn-secondary" data-rematch="offer" data-swap="true">Đánh lại &amp; đổi phe</button>
             <button type="button" class="btn btn-primary" data-rematch="accept">Đồng ý</button>
             <button type="button" class="btn btn-secondary" data-rematch="decline">Từ chối</button>
-            <button type="button" class="btn btn-secondary" data-rematch="cancel">Hủy</button>
+            <button type="button" class="btn btn-secondary" data-rematch="cancel">Hủy lời mời</button>
           </div>
         </section>
 
@@ -294,6 +292,15 @@
   </div>
 
   <!-- Modal Chọn Tùy Chọn Đánh Với Máy (AI) -->
+  <dialog id="new-game-confirmation" class="match-menu" aria-labelledby="new-game-confirmation-title">
+    <h2 id="new-game-confirmation-title">Bắt đầu ván mới?</h2>
+    <p>Ván mới sẽ thay thế ván đang chơi.</p>
+    <form method="dialog" class="new-game-confirmation-actions">
+      <button class="btn btn-secondary" value="cancel" autofocus>Tiếp tục</button>
+      <button class="btn btn-primary" value="start">Ván mới</button>
+    </form>
+  </dialog>
+
   <div id="ai-modal" class="modal-backdrop hidden">
     <div class="modal-card pvp-modal-card">
       <div class="modal-header">
@@ -330,7 +337,7 @@
             </span>
           </label>
         </div>
-        <button id="btn-start-ai-game" class="btn btn-primary pvp-full-btn">Bắt đầu ván đấu</button>
+        <button id="btn-start-ai-game" class="btn btn-primary pvp-full-btn">Bắt đầu</button>
       </div>
     </div>
   </div>
@@ -435,6 +442,6 @@
   <script src="js/coach.js?v=20261203"></script>
   <script src="js/qr.js?v=20261202"></script>
   <script src="js/forest-scene.js?v=6"></script>
-  <script src="js/app.js?v=20261204-wxf-layout"></script>
+  <script src="js/app.js?v=20261204-ios-flows"></script>
 </body>
 </html>

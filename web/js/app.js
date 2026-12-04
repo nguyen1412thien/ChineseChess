@@ -159,6 +159,7 @@
   let onSlideImpact = null;
   let viewPly = null; // null = đang ở nước mới nhất (live); 0..history.length = đang xem lại
   let overlayDismissed = false;
+  let showsRematchChoices = false;
   let replayTimer = null;
   let pieceStyle = localStorage.getItem('xiangqi_piece_style') || 'calligraphy';
   if (pieceStyleSelect) pieceStyleSelect.value = pieceStyle;
@@ -1039,7 +1040,8 @@
   }
 
   function renderStatus() {
-    btnNewGame.disabled = gameMode === 'pvp' && Boolean(pvpRoom) && pvpRoom.status !== 'finished';
+    btnNewGame.disabled = gameMode === 'pvp' && (!pvpRoom || pvpRoom.status !== 'finished' ||
+      pvpRoom.playersJoined !== 2 || Boolean(pvpRoom.rematchOffer || pvpRematchRequest));
     btnResign.disabled = gameMode === 'pvp' ? pvpRoom?.status !== 'playing' : gameOver;
     const opening = detectOpening(history);
     openingTag.textContent = `Khai cuộc: ${opening}`;
@@ -1323,17 +1325,10 @@
           ${titleText}
         </div>
         <div class="gameover-sub">${subText}</div>
-        <div class="gameover-actions">
-          <button class="btn btn-primary" id="btn-overlay-review">Xem lại ván</button>
-        </div>
+        <div class="gameover-actions"></div>
       </div>
     `;
-    gameoverOverlay.querySelector('#btn-overlay-review').addEventListener('click', (e) => {
-      e.stopPropagation();
-      overlayDismissed = true;
-      renderGameOverOverlay();
-      openMoveHistory();
-    });
+    renderGameOverActions();
 
     if (playerWon) {
       const colors = ['#fbbf24', '#ef4444', '#22c55e', '#3b82f6', '#f472b6'];
@@ -1347,6 +1342,61 @@
         fxLayer.appendChild(dot);
         setTimeout(() => dot.remove(), 2000);
       }
+    }
+  }
+
+  function renderGameOverActions() {
+    const actions = gameoverOverlay.querySelector('.gameover-actions');
+    if (!actions) return;
+    const isPvp = gameMode === 'pvp';
+    const canRematch = !isPvp || (pvpRoom?.status === 'finished' &&
+      pvpRoom.playersJoined === 2 && !pvpRoom.rematchOffer);
+    if (!canRematch) showsRematchChoices = false;
+    const pending = Boolean(pvpRematchRequest);
+    const layout = [isPvp, canRematch, pending, showsRematchChoices, history.length > 0].join(':');
+    if (actions.dataset.layout === layout) return;
+    actions.dataset.layout = layout;
+    actions.innerHTML = showsRematchChoices
+      ? isPvp
+        ? '<button class="btn btn-secondary" data-play-again="swap">Đổi phe</button><button class="btn btn-primary" data-play-again="keep">Đánh lại</button>'
+        : '<button class="btn btn-primary" data-play-again="keep">Đánh lại</button><button class="btn btn-secondary" data-play-again="swap">Đổi phe</button>'
+      : '<button class="btn btn-secondary" id="btn-overlay-review">Xem lại</button><button class="btn btn-primary" id="btn-overlay-new-game">Ván mới</button>';
+
+    const review = actions.querySelector('#btn-overlay-review');
+    if (review) {
+      review.disabled = history.length === 0;
+      review.addEventListener('click', () => {
+        jumpToPly(0);
+        openMoveHistory();
+      });
+      const newGame = actions.querySelector('#btn-overlay-new-game');
+      newGame.disabled = !canRematch || Boolean(pvpRematchRequest);
+      newGame.addEventListener('click', showRematchChoices);
+    }
+    for (const button of actions.querySelectorAll('[data-play-again]')) {
+      button.disabled = Boolean(pvpRematchRequest);
+      button.addEventListener('click', () => {
+        const swap = button.dataset.playAgain === 'swap';
+        if (isPvp) {
+          requestPvpRematch('offer', swap);
+        } else {
+          startNewGame(swap ? (playerSide === 'r' ? 'b' : 'r') : playerSide);
+        }
+      });
+    }
+  }
+
+  function showRematchChoices() {
+    const wasHidden = viewPly !== null || overlayDismissed;
+    viewPly = null;
+    overlayDismissed = false;
+    showsRematchChoices = true;
+    if (wasHidden) {
+      stopReplayAuto();
+      render();
+      renderGameOverOverlay();
+    } else {
+      renderGameOverActions();
     }
   }
 
@@ -1561,7 +1611,7 @@
     }, delay);
   }
 
-  function startNewGame() {
+  function startNewGame(preferredSide = null) {
     cancelAiTasks();
     stopReplayAuto();
     viewPly = null;
@@ -1575,12 +1625,13 @@
     gameOver = false;
     gameResult = null;
     overlayDismissed = false;
+    showsRematchChoices = false;
     chatHistory = [];
     chatMessagesEl.innerHTML = coachWelcome;
     resignedSide = null;
     hasAutoSavedFinishedGame = false;
     aiThinking = false;
-    playerSide = gameMode === 'local' ? 'r' : resolvePlayerSide(playerSideSelect.value);
+    playerSide = preferredSide ?? (gameMode === 'local' ? 'r' : resolvePlayerSide(playerSideSelect.value));
     aiLevel = getSelectedAILevel();
     if (Diorama && visualTheme === 'diorama') Diorama.update(dioramaBiome, playerSide === 'b');
     drawBoardSVG();
@@ -1592,21 +1643,27 @@
     }
   }
 
+  const newGameConfirmation = document.getElementById('new-game-confirmation');
+  newGameConfirmation.addEventListener('close', () => {
+    if (newGameConfirmation.returnValue !== 'start') return;
+    if (gameMode === 'ai') openAiModal();
+    else if (gameMode === 'local') startNewGame();
+  });
+
   btnNewGame.addEventListener('click', () => {
     matchMenu.close();
     if (gameMode === 'pvp') {
-      if (pvpRoomId) {
-        if (pvpRoom?.status === 'finished') pvpRematch.querySelector('button:not(.hidden)')?.focus();
-      } else {
-        openPvpModal();
+      if (pvpRoom?.status === 'finished' && pvpRoom.playersJoined === 2 && !pvpRoom.rematchOffer) {
+        showRematchChoices();
       }
       return;
     }
-    if (gameMode === 'ai') {
-      openAiModal();
-      return;
+    if (gameOver) {
+      showRematchChoices();
+    } else {
+      newGameConfirmation.returnValue = '';
+      newGameConfirmation.showModal();
     }
-    if (confirmReplacement('bắt đầu ván mới')) startNewGame();
   });
   btnResign.addEventListener('click', () => {
     if (gameMode === 'pvp') {
@@ -1885,6 +1942,7 @@
     if (!data || !Array.isArray(data.moves)) return false;
     cancelAiTasks();
     overlayDismissed = false;
+    showsRematchChoices = false;
     stopReplayAuto();
     viewPly = null;
     board = createInitialBoard();
@@ -1933,7 +1991,7 @@
     hasAutoSavedFinishedGame = gameOver;
 
     // Khôi phục lịch sử chat
-    chatHistory = Array.isArray(data.chatHistory) ? data.chatHistory.slice() : [];
+    chatHistory = gameMode === 'ai' && Array.isArray(data.chatHistory) ? data.chatHistory.slice() : [];
     chatMessagesEl.innerHTML = coachWelcome;
     for (const msg of chatHistory) {
       appendChatMsg(msg.role === 'user' ? 'user' : 'bot', msg.text || '');
@@ -2077,7 +2135,7 @@
 
   async function handleUserQuestion(q) {
     const trimmed = q.trim();
-    if (!trimmed) return;
+    if (gameMode !== 'ai' || !trimmed) return;
     appendChatMsg('user', trimmed);
     chatHistory.push({ role: 'user', text: trimmed });
     const currentChat = chatHistory;
@@ -2087,7 +2145,7 @@
       { board, turn, history, playerSide, gameOver },
       geminiApiKey
     );
-    if (chatHistory !== currentChat || !matchVisible()) return;
+    if (gameMode !== 'ai' || chatHistory !== currentChat || !matchVisible()) return;
     loadingEl.innerHTML = formatChatText(res.text);
     chatHistory.push({ role: 'bot', text: res.text });
     Sound.playChatPing();
@@ -2368,6 +2426,7 @@
       pendingImpactMove = null;
       onSlideImpact = null;
       overlayDismissed = false;
+      showsRematchChoices = false;
       pvpRematchRequest = null;
       pvpRematchError = '';
     }
@@ -2686,19 +2745,21 @@
     };
     let message = '';
     if (offer) {
-      const choice = offer.swapSides ? 'Đánh lại & đổi phe' : 'Đánh lại';
-      message = outgoing ? `${choice} · Đang chờ đối thủ` : `Đối thủ mời: ${choice}`;
+      message = outgoing
+        ? offer.swapSides ? 'Đang chờ đối thủ đồng ý đổi phe…' : 'Đang chờ đối thủ đồng ý đánh lại…'
+        : offer.swapSides ? 'Đối thủ mời đánh lại và đổi phe.' : 'Đối thủ mời đánh lại, giữ nguyên phe.';
     } else if (result && (result.gameId === room.gameId ||
                          (result.status === 'accepted' && !room.moves.length && room.status === 'playing'))) {
       message = resultText[result.status] || '';
     }
-    pvpRematch.classList.toggle('hidden', !(room && (canOffer || message || pvpRematchError)));
+    btnNewGame.disabled = gameMode === 'pvp' && (!canOffer || Boolean(offer || pvpRematchRequest));
+    pvpRematch.classList.toggle('hidden', !(offer || message || (room && pvpRematchError)));
+    if (room) renderGameOverActions();
     pvpRematchStatus.textContent = message;
     pvpRematchErrorEl.textContent = pvpRematchError;
     for (const button of pvpRematchButtons) {
       const action = button.dataset.rematch;
-      const visible = offer ? (outgoing ? action === 'cancel' : action === 'accept' || action === 'decline')
-        : canOffer && action === 'offer';
+      const visible = offer && (outgoing ? action === 'cancel' : action === 'accept' || action === 'decline');
       button.classList.toggle('hidden', !visible);
       button.disabled = Boolean(pvpRematchRequest);
     }
@@ -2792,10 +2853,15 @@
     const isPvp = gameMode === 'pvp';
     const isAi = gameMode === 'ai';
     document.body.classList.toggle('mode-pvp', isPvp);
-    document.body.classList.toggle('mode-local', gameMode === 'local');
+    const isLocal = gameMode === 'local';
+    document.body.classList.toggle('mode-local', isLocal);
+    chatPanelEl.classList.toggle('hidden', isLocal);
+    mobileChatButton.classList.toggle('hidden', isLocal);
+    btnForestChat?.classList.toggle('hidden', isLocal);
+    if (isLocal) matchScreen.dispatchEvent(new Event('local-mode-entered'));
 
     document.getElementById('btn-toggle-chat').classList.toggle('hidden', !isPvp);
-    document.getElementById('btn-coach').classList.toggle('hidden', isPvp);
+    document.getElementById('btn-coach').classList.toggle('hidden', !isAi);
     if (aiControlsGroup) aiControlsGroup.classList.toggle('hidden', !isAi);
     if (btnPvpLobby) btnPvpLobby.classList.toggle('hidden', !isPvp);
     if (pvpClockBar) pvpClockBar.classList.toggle('hidden', !isPvp);
@@ -2818,6 +2884,7 @@
         appendChatMsg('bot', 'Chế độ **Chơi với bạn bè**: Hãy tạo phòng hoặc nhập mã phòng để bắt đầu đấu và trò chuyện với đối phương.');
       }
       renderPvpClocks();
+      renderPvpRematch();
       if (shouldOpenModal && !pvpRoomId) openPvpModal();
       render();
     } else {
@@ -2867,7 +2934,6 @@
   if (btnStartAiGame) {
     btnStartAiGame.addEventListener('click', () => {
       const fromHome = aiModal.dataset.fromHome === 'true';
-      if (!fromHome && !confirmReplacement('bắt đầu ván mới')) return;
       if (aiModalLevel && aiLevelSelect) {
         aiLevelSelect.value = aiModalLevel.value;
         localStorage.setItem('xiangqi_ai_level', aiLevelSelect.value);
@@ -2918,6 +2984,7 @@
 
   if (btnForestChat && chatPanelEl) {
     btnForestChat.addEventListener('click', (e) => {
+      if (gameMode === 'local') return;
       e.stopPropagation();
       const willOpen = !chatPanelEl.classList.contains('forest-open');
       closeForestDrawers();
@@ -3142,6 +3209,7 @@
     mobilePanelButtons.forEach((button) => {
       button.addEventListener('click', () => {
         const panelId = button.dataset.mobilePanelButton;
+        if (panelId === 'chat' && gameMode === 'local') return;
         const isOpen = appContainer.dataset.mobilePanel === panelId;
         setMobilePanel(isOpen ? '' : panelId);
         if (!isOpen) {
@@ -3298,6 +3366,7 @@
     }
 
     function toggleMatchPanel(id, event) {
+      if (id === 'chat' && gameMode === 'local') return;
       if (visualTheme === 'forest') {
         event.stopPropagation();
         (id === 'chat' ? btnForestChat : btnForestMoves).click();
@@ -3536,6 +3605,12 @@
       applyLayout();
     });
 
+    matchScreen.addEventListener('local-mode-entered', () => {
+      if (chatPanel.classList.contains('forest-open')) closeForestDrawers();
+      if (appContainer.dataset.mobilePanel === 'chat') setMobilePanel('');
+      showChatPanel = false;
+      applyLayout();
+    });
     appContainer.addEventListener('match-closed', () => {
       closeForestDrawers();
       setMobilePanel('');

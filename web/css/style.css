@@ -3928,3 +3928,14 @@ body[data-theme="forest"] .forest-fab-bar {
     align-content: start;
   }
 }
+
+.new-game-confirmation-actions,
+.gameover-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.new-game-confirmation-actions {
+  margin-top: 16px;
+}
