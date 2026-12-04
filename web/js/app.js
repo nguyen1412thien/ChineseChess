@@ -3304,8 +3304,8 @@
       } else if (mobileLayout.matches) {
         mobilePanelSwitch.querySelector(`[data-mobile-panel-button="${id}"]`).click();
       } else {
-        showChatPanel = id === 'chat' && !showChatPanel;
-        showMovesPanel = id === 'moves' && !showMovesPanel;
+        if (id === 'chat') showChatPanel = !showChatPanel;
+        if (id === 'moves') showMovesPanel = !showMovesPanel;
         applyLayout();
       }
     }
